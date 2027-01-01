@@ -1,0 +1,355 @@
+{{ define "base" }}
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="view-transition" content="same-origin">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PhishStudio - 网络安全培训工具">
+    <meta name="author" content="PhishStudio">
+    <link rel="shortcut icon" href="/images/favicon.ico?v=20260929">
+
+    <title>{{ .Title }} - PhishStudio</title>
+
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem('theme');
+            if (savedTheme) {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            // 品牌主题色预置（防闪屏）：与 theme.js 的 storageKey/defaultId 保持一致
+            try {
+                document.documentElement.setAttribute('data-brand',
+                    localStorage.getItem('brandTheme') || 'cyan');
+            } catch (e) {
+                document.documentElement.setAttribute('data-brand', 'cyan');
+            }
+        })();
+    </script>
+    <style>
+        body { opacity: 0; transition: opacity 0.15s ease; }
+        body.theme-ready { opacity: 1; }
+        .no-js body { opacity: 1; }
+    </style>
+    <noscript><style>body { opacity: 1 !important; }</style></noscript>
+    <link href="/css/dist/gophish.css?v=20261204" rel="stylesheet" type="text/css">
+    <script>
+        {{if .User}}
+    var user = {
+        api_key : "{{ .User.ApiKey }}",
+        username : "{{ .User.Username }}"
+    }
+    {{end}}
+    {{if .Token}}
+        var csrf_token = "{{.Token}}"
+    {{end}}
+    </script>
+</head>
+
+<body class="no-js">
+    <script>document.body.classList.remove('no-js');</script>
+    <a href="#main-content" class="skip-to-content">跳到主内容</a>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+        <div class="container-fluid">
+            <div class="navbar-header">
+                <button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-collapse" aria-label="切换导航">
+                    <span class="sr-only">切换导航</span>
+                    <span class="icon-bar"></span>
+                    <span class="icon-bar"></span>
+                    <span class="icon-bar"></span>
+                </button>
+                {{if .Branding.LogoPath}}<img src="{{.Branding.LogoPath}}" alt="Logo" style="height:28px;max-width:140px;object-fit:contain;"/>{{else}}<span class="navbar-logo" role="img" aria-label="Logo"></span>{{end}}
+                <a class="navbar-brand" href="/">{{if .Branding.ProductName}}{{.Branding.ProductName}}{{else}}PhishStudio{{end}}</a>
+            </div>
+            <div class="navbar-collapse collapse">
+                <ul class="nav navbar-nav navbar-right">
+                    {{if .User}}
+                    <li class="nav-switch-item dropdown" id="brandThemeItem" title="主题色">
+                        <button type="button" class="nav-icon-btn dropdown-toggle" data-toggle="dropdown"
+                            aria-haspopup="true" aria-expanded="false" aria-label="切换主题色">
+                            <i class="fas fa-palette" aria-hidden="true"></i>
+                        </button>
+                        <ul class="dropdown-menu nav-theme-menu" id="brandThemeMenu">
+                            <li data-brand="cyan" class="active"><a href="#"><span class="theme-dot"
+                                        style="background:#00BCD4"></span>青色<i
+                                        class="fas fa-check theme-check"></i></a></li>
+                            <li data-brand="blue"><a href="#"><span class="theme-dot"
+                                        style="background:#1890FF"></span>蓝色<i
+                                        class="fas fa-check theme-check"></i></a></li>
+                            <li data-brand="green"><a href="#"><span class="theme-dot"
+                                        style="background:#52C41A"></span>绿色<i
+                                        class="fas fa-check theme-check"></i></a></li>
+                            <li data-brand="volcano"><a href="#"><span class="theme-dot"
+                                        style="background:#FA541C"></span>火橙<i
+                                        class="fas fa-check theme-check"></i></a></li>
+                            <li data-brand="magenta"><a href="#"><span class="theme-dot"
+                                        style="background:#EB2F96"></span>玫红<i
+                                        class="fas fa-check theme-check"></i></a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-switch-item" title="AI 安全助手">
+                        <button type="button" class="nav-icon-btn" id="aiChatToggle" aria-label="AI 安全助手"
+                            onclick="toggleAIChat()">
+                            <i class="fas fa-comment-dots" aria-hidden="true"></i>
+                        </button>
+                    </li>
+                    <li class="nav-switch-item" title="使用指引（当前页操作引导）">
+                        <button type="button" class="nav-icon-btn" id="tourHelpBtn" aria-label="使用指引">
+                            <i class="fas fa-question-circle" aria-hidden="true"></i>
+                        </button>
+                    </li>
+                    <li class="nav-switch-item" title="暗色模式">
+                        <button type="button" class="nav-switch" id="themeSwitch" role="switch"
+                            aria-checked="true" aria-label="切换主题">
+                            <span class="sw-on">🌙</span>
+                            <span class="sw-off">☀️</span>
+                        </button>
+                    </li>
+                    {{if .ModifySystem}}
+                    <li class="nav-switch-item" id="basicAuthItem">
+                        <button type="button" class="nav-switch" id="basicAuthSwitch" role="switch"
+                            aria-checked="false" title="Basic Auth 前置安全防护（开启时打开凭据设置）"
+                            aria-label="Basic Auth 前置安全防护">
+                            <span class="sw-on">🔒</span>
+                            <span class="sw-off">🔓</span>
+                        </button>
+                    </li>
+                    {{end}}
+                    {{end}}
+                    <li>
+                        {{if .User}}
+                        <div class="btn-group" id="navbar-dropdown">
+                            <a class="btn btn-primary" href="/settings">
+                                <i class="fas fa-user"></i> {{.User.Username}}
+                            </a>
+                            <a class="btn btn-primary dropdown-toggle" href="/logout">
+                                <i class="fas fa-sign-out"></i>
+                            </a>
+                        </div>
+                        {{else}}
+                        <a href="/login">
+                            <button type="button" class="btn btn-primary">登录</button>
+                        </a>
+                        {{end}}
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Basic Auth 凭据设置弹窗 -->
+    <div class="modal fade" id="basicAuthModal" tabindex="-1" role="dialog" aria-labelledby="basicAuthModalLabel">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="关闭"><span
+                            aria-hidden="true">&times;</span></button>
+                    <h4 class="modal-title" id="basicAuthModalLabel"><i class="fas fa-lock"></i> Basic Auth
+                        前置安全防护</h4>
+                </div>
+                <div class="modal-body">
+                    <p style="color:var(--text-secondary);font-size:13px;">
+                        开启后，所有访问管理后台的请求都需要先通过 Basic Auth 认证（钓鱼页面服务不受影响）。
+                        设置即时生效并保存到 config.json。
+                    </p>
+                    <div class="form-group">
+                        <label for="basicAuthUsername">用户名</label>
+                        <input type="text" class="form-control" id="basicAuthUsername" placeholder="admin"
+                            autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label for="basicAuthPassword">密码</label>
+                        <input type="password" class="form-control" id="basicAuthPassword"
+                            placeholder="留空则保持现有密码不变" autocomplete="new-password">
+                        <span id="basicAuthPasswordHint" style="color:var(--status-error);font-size:12px;display:none;">
+                            当前仍为默认密码，开启防护前必须设置新密码（至少 6 位）
+                        </span>
+                    </div>
+                    <div class="form-group">
+                        <label for="basicAuthRealm">认证提示（Realm）</label>
+                        <input type="text" class="form-control" id="basicAuthRealm" placeholder="PhishStudio 管理后台">
+                    </div>
+                    <div class="checkbox checkbox-primary">
+                        <input type="checkbox" id="basicAuthEnable">
+                        <label for="basicAuthEnable">保存后开启 Basic Auth 前置防护</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <span id="basicAuthError" style="color:var(--status-error);font-size:13px;margin-right:10px;"></span>
+                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" id="basicAuthSaveBtn"><i class="fas fa-save"></i>
+                        保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Chat Drawer（入口在导航栏，与主题切换同组） -->
+    <div class="ai-chat-drawer" id="aiChatDrawer" style="display:none;">
+        <div class="ai-chat-header">
+            <span><i class="fas fa-robot" aria-hidden="true"></i>AI 安全助手</span>
+            <button type="button" onclick="toggleAIChat()" class="ai-chat-close" aria-label="关闭">&times;</button>
+        </div>
+        <div class="ai-chat-messages" id="aiChatMessages">
+            <div class="ai-chat-welcome">
+                <p>你好！我是 AI 安全助手，可以帮你：</p>
+                <ul>
+                    <li onclick="quickChat('如何创建第一个钓鱼演练活动？')">创建钓鱼演练活动</li>
+                    <li onclick="quickChat('如何提高邮件送达率？')">提高邮件送达率</li>
+                    <li onclick="quickChat('邮件模板最佳实践')">邮件模板最佳实践</li>
+                </ul>
+            </div>
+        </div>
+        <div class="ai-chat-input">
+            <input type="text" id="aiChatInput" placeholder="输入问题..." onkeypress="if(event.key==='Enter')sendAIChat()">
+            <button type="button" onclick="sendAIChat()" aria-label="发送"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+        </div>
+    </div>
+
+    {{template "nav" .}}
+    <main id="main-content" tabindex="-1">
+        {{template "body" .}}
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="main-footer">
+        <p>&copy; 2026 数字羲和</p>
+    </footer>
+
+    <!-- Placed at the end of the document so the pages load faster -->
+    <script src="/js/dist/vendor.min.js?v=20260932"></script>
+    <script src="/js/dist/app/gophish.min.js?v=20261130"></script>
+    <script src="/js/dist/app/theme.min.js?v=20260941"></script>
+    <script src="/js/dist/app/tour.min.js?v=20261127"></script>
+    <script src="/js/dist/app/ai.min.js?v=20261008"></script>
+    {{template "scripts" .}}
+
+    <script>
+        // 主题切换 + Basic Auth 前置防护开关（导航栏右侧）
+        (function() {
+            var html = document.documentElement;
+
+            // 兜底：即使后续脚本失败，3 秒后也强制显示页面
+            setTimeout(function() {
+                document.body.classList.add('theme-ready');
+            }, 3000);
+            document.body.classList.add('theme-ready');
+
+            // ---- 主题切换（🌙 暗色 / ☀️ 亮色） ----
+            var themeSwitch = document.getElementById('themeSwitch');
+            if (themeSwitch) {
+                var applyTheme = function(t) {
+                    html.setAttribute('data-theme', t);
+                    themeSwitch.setAttribute('aria-checked', t === 'dark' ? 'true' : 'false');
+                };
+                applyTheme(localStorage.getItem('theme') || html.getAttribute('data-theme') || 'dark');
+                themeSwitch.addEventListener('click', function() {
+                    var next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+                    localStorage.setItem('theme', next);
+                    applyTheme(next);
+                });
+            }
+
+            // ---- Basic Auth 前置防护（🔒 开 / 🔒 关，仅管理员可见） ----
+            var baSwitch = document.getElementById('basicAuthSwitch');
+            var baItem = document.getElementById('basicAuthItem');
+            if (!baSwitch || typeof user === 'undefined' || !user.api_key) return;
+
+            var baModal = null, baPasswordIsDefault = false;
+            var apiCall = function(method, path, body) {
+                return fetch(path, {
+                    method: method,
+                    headers: {
+                        'Authorization': 'Bearer ' + user.api_key,
+                        'Content-Type': 'application/json'
+                    },
+                    body: body ? JSON.stringify(body) : undefined
+                }).then(function(resp) {
+                    if (resp.status === 401) { window.location.href = '/login'; throw new Error('未授权'); }
+                    return resp.json();
+                });
+            };
+            var setBaState = function(on) {
+                baSwitch.setAttribute('aria-checked', on ? 'true' : 'false');
+            };
+            var openBaModal = function(enableIntent) {
+                if (!baModal) return;
+                document.getElementById('basicAuthError').textContent = '';
+                document.getElementById('basicAuthEnable').checked = enableIntent;
+                document.getElementById('basicAuthPassword').value = '';
+                document.getElementById('basicAuthPasswordHint').style.display =
+                    baPasswordIsDefault ? 'inline' : 'none';
+                baModal.modal('show');
+            };
+            var saveBa = function() {
+                var errEl = document.getElementById('basicAuthError');
+                errEl.textContent = '';
+                var username = document.getElementById('basicAuthUsername').value.trim();
+                var password = document.getElementById('basicAuthPassword').value;
+                var realm = document.getElementById('basicAuthRealm').value.trim();
+                var enable = document.getElementById('basicAuthEnable').checked;
+                if (enable && !username) { errEl.textContent = '请输入用户名'; return; }
+                if (enable && password && password.length < 6) { errEl.textContent = '密码至少 6 位'; return; }
+                if (enable && baPasswordIsDefault && !password) {
+                    errEl.textContent = '当前为默认密码，请先设置新密码';
+                    document.getElementById('basicAuthPasswordHint').style.display = 'inline';
+                    return;
+                }
+                document.getElementById('basicAuthSaveBtn').disabled = true;
+                apiCall('POST', '/api/basic_auth/update', {
+                    enabled: enable,
+                    username: username,
+                    password: password,
+                    realm: realm
+                }).then(function(resp) {
+                    document.getElementById('basicAuthSaveBtn').disabled = false;
+                    if (!resp.success) { errEl.textContent = resp.message || '保存失败'; return; }
+                    setBaState(!!(resp.data && resp.data.enabled));
+                    baModal.modal('hide');
+                    if (resp.data && resp.data.enabled) {
+                        setTimeout(function() {
+                            window.alert('Basic Auth 前置防护已开启。\n下次访问管理后台时，浏览器会弹出认证框，请输入刚才设置的用户名和密码。');
+                        }, 200);
+                    }
+                }).catch(function() {
+                    document.getElementById('basicAuthSaveBtn').disabled = false;
+                    errEl.textContent = '请求失败，请重试';
+                });
+            };
+
+            // 初始化：加载当前状态与凭据
+            apiCall('GET', '/api/basic_auth/').then(function(resp) {
+                if (!resp.success || !resp.data) return;
+                setBaState(!!resp.data.enabled);
+                baPasswordIsDefault = !!resp.data.password_is_default;
+                document.getElementById('basicAuthUsername').value = resp.data.username || '';
+                document.getElementById('basicAuthRealm').value = resp.data.realm || '';
+            }).catch(function() {});
+
+            baSwitch.addEventListener('click', function() {
+                var enabled = baSwitch.getAttribute('aria-checked') === 'true';
+                if (enabled) {
+                    // 关闭：直接生效
+                    apiCall('POST', '/api/basic_auth/update', { enabled: false }).then(function(resp) {
+                        if (resp.success) setBaState(false);
+                    }).catch(function() {});
+                } else {
+                    // 开启：统一打开凭据设置弹窗（保存后生效，可顺带修改用户名/密码/Realm）
+                    openBaModal(true);
+                }
+            });
+            document.getElementById('basicAuthSaveBtn').addEventListener('click', saveBa);
+
+            if (window.jQuery) {
+                baModal = jQuery('#basicAuthModal');
+            }
+        })();
+    </script>
+
+</body>
+
+</html>
+{{ end }}

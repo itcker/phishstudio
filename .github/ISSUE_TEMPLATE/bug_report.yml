@@ -1,0 +1,40 @@
+name: Bug 报告
+description: 报告一个可复现的缺陷（安全问题请走 SECURITY.md，不要在此公开细节）
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: 版本 / 提交
+      placeholder: v1.0.0 或 commit hash
+    validations:
+      required: true
+  - type: dropdown
+    id: env
+    attributes:
+      label: 运行环境
+      options:
+        - Linux
+        - Windows
+        - Docker
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: 1. ... 2. ... 3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为 / 实际行为
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志或截图（请先脱敏：邮箱、域名、凭据、客户名）
+      render: shell

@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: fmt / vet / test / build
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          # 项目使用 vendor 目录，无需模块缓存
+          cache: false
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: gofmt 检查
+        run: make fmt-check
+
+      # go-sqlite3 依赖 CGO，ubuntu-latest 自带 gcc，无需额外安装
+      - name: go vet
+        run: go vet -mod=vendor ./...
+
+      - name: go test
+        run: go test -mod=vendor -count=1 ./...
+
+      # 关键：static/js/dist、static/css/dist 是 gulp 产物且被 .gitignore 排除，
+      # //go:embed static 会把它们打进二进制。不先构建前端就会得到
+      # "无样式/无脚本"的残缺二进制（页面错乱）。
+      - name: 构建前端资源
+        run: make assets
+
+      - name: go build
+        run: go build -mod=vendor -trimpath -o build/gophish .
+
+      - name: 产物校验
+        run: |
+          test -x build/gophish
+          ./build/gophish --version
+          # 二进制必须包含前端资源，否则界面会崩
+          test -f static/js/dist/vendor.min.js
+          test -f static/css/dist/gophish.css
+          size=$(stat -c%s build/gophish)
+          echo "二进制大小: $size 字节"
+          test "$size" -gt 30000000 || { echo "!! 产物过小，可能缺少内嵌前端资源"; exit 1; }

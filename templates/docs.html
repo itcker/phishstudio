@@ -1,0 +1,314 @@
+{{define "body"}}
+<div class="col-sm-9 col-sm-offset-3 col-md-10 col-md-offset-2 main">
+    <div class="row">
+        <h1 class="page-header"><i class="fas fa-file-signature" style="color:var(--brand-primary)"></i> 文档中心</h1>
+    </div>
+    <p style="color:var(--text-muted); font-size:13px; margin-bottom:14px;">
+        发起真实演练前，先取得授权方的书面授权。填写左侧表单，右侧实时预览 A4 排版的
+        《钓鱼邮件安全演练授权书》，确认无误后一键下载 Word 文档（.doc）打印签署。
+        可关联平台内演练活动自动填充名称、人数与时间窗口；下载行为会记入审计日志。
+    </p>
+
+    <div class="docs-layout">
+        <!-- 左侧：表单 -->
+        <div class="docs-form" data-tour="docs-form">
+            <div class="docs-card">
+                <div class="docs-card-title"><i class="fas fa-link"></i> 关联演练活动（可选）</div>
+                <select id="docCampaign" class="form-control">
+                    <option value="">不关联，手动填写</option>
+                </select>
+                <div class="docs-hint">选择后将自动填充演练名称、目标人数与时间窗口</div>
+
+                <div class="docs-card-title" style="margin-top:14px;"><i class="fas fa-pen-to-square"></i> 基本信息</div>
+                <div class="form-group">
+                    <label class="docs-label">演练名称 <span class="docs-req">*</span></label>
+                    <input type="text" id="docName" class="form-control" placeholder="例如：2026 年 Q4 全员钓鱼邮件安全演练">
+                </div>
+                <div class="docs-grid2">
+                    <div class="form-group">
+                        <label class="docs-label">开始日期 <span class="docs-req">*</span></label>
+                        <input type="date" id="docStart" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="docs-label">结束日期 <span class="docs-req">*</span></label>
+                        <input type="date" id="docEnd" class="form-control">
+                    </div>
+                </div>
+
+                <div class="docs-card-title" style="margin-top:14px;"><i class="fas fa-building"></i> 甲乙双方</div>
+                <div class="form-group">
+                    <label class="docs-label">授权方（甲方）全称 <span class="docs-req">*</span></label>
+                    <input type="text" id="docAuthorizer" class="form-control" placeholder="被演练单位的法定全称">
+                </div>
+                <div class="form-group">
+                    <label class="docs-label">甲方联系人／职务</label>
+                    <input type="text" id="docAuthorizerContact" class="form-control" placeholder="例如：张三／信息安全部经理">
+                </div>
+                <div class="form-group">
+                    <label class="docs-label">受托方（乙方）名称 <span class="docs-req">*</span></label>
+                    <input type="text" id="docAuthorizee" class="form-control" placeholder="执行演练的团队或安全服务商">
+                </div>
+                <div class="form-group">
+                    <label class="docs-label">乙方联系人／职务</label>
+                    <input type="text" id="docAuthorizeeContact" class="form-control" placeholder="例如：李四／安全服务工程师">
+                </div>
+
+                <div class="docs-card-title" style="margin-top:14px;"><i class="fas fa-bullseye"></i> 演练内容</div>
+                <div class="form-group">
+                    <label class="docs-label">演练目的</label>
+                    <textarea id="docPurpose" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="docs-grid2">
+                    <div class="form-group">
+                        <label class="docs-label">目标人群</label>
+                        <input type="text" id="docTargetsDesc" class="form-control" placeholder="全体在职员工">
+                    </div>
+                    <div class="form-group">
+                        <label class="docs-label">目标人数</label>
+                        <input type="number" id="docCount" class="form-control" min="1" placeholder="120">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="docs-label">发信域名</label>
+                    <input type="text" id="docDomain" class="form-control" placeholder="例如 drill.example.com（留空则打印后手填）">
+                </div>
+                <div class="docs-grid2">
+                    <div class="form-group">
+                        <label class="docs-label">凭据保留天数</label>
+                        <input type="number" id="docRetain" class="form-control" min="1" value="30">
+                        <div class="docs-hint">演练中误提交的真实凭据销毁期限</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="docs-label">签署日期</label>
+                        <input type="date" id="docSign" class="form-control">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：A4 实时预览 -->
+        <div class="docs-preview">
+            <div class="docs-toolbar">
+                <span class="docs-paper-tag"><i class="fas fa-file-lines"></i> A4 预览</span>
+                <span id="docStatus" class="docs-status"></span>
+                <span style="flex:1"></span>
+                <button class="btn btn-default btn-sm" id="docOpenTab"><i class="fas fa-up-right-from-square"></i> 新标签页打开</button>
+                <span data-tour="docs-actions" style="display:inline-flex; gap:6px;"><button class="btn btn-primary btn-sm" id="docDownload"><i class="fas fa-download"></i> 下载 Word 文档</button></span>
+            </div>
+            <div class="docs-paper-scroll">
+                <div id="docPaperWrap">
+                    <iframe id="docPaper" sandbox=""></iframe>
+                    <div id="docPlaceholder">
+                        <i class="fas fa-file-signature"></i>
+                        <div>填写左侧表单，授权书将在此实时预览</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.docs-layout { display:flex; gap:14px; align-items:flex-start; }
+.docs-form { width:400px; flex-shrink:0; }
+.docs-preview { flex:1; min-width:0; }
+.docs-card { background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:8px; padding:14px; }
+.docs-card-title { font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:8px; }
+.docs-card-title i { color:var(--brand-primary); margin-right:4px; }
+.docs-label { font-size:12.5px; font-weight:600; color:var(--text-secondary); margin-bottom:3px; }
+.docs-req { color:#E53935; }
+.docs-hint { font-size:11.5px; color:var(--text-muted); margin-top:3px; }
+.docs-grid2 { display:flex; gap:10px; }
+.docs-grid2 .form-group { flex:1; min-width:0; }
+.docs-form .form-group { margin-bottom:9px; }
+.docs-form .form-control { font-size:12.5px; height:32px; padding:4px 10px; }
+.docs-form textarea.form-control { height:auto; }
+.docs-toolbar { display:flex; align-items:center; gap:8px; padding:8px 10px; background:var(--bg-secondary); border:1px solid var(--border-color); border-bottom:0; border-radius:8px 8px 0 0; flex-wrap:wrap; }
+.docs-paper-tag { font-size:12px; font-weight:700; color:var(--brand-primary); white-space:nowrap; }
+.docs-status { font-size:12px; color:var(--text-muted); }
+.docs-paper-scroll { background:var(--border-color); border:1px solid var(--border-color); border-radius:0 0 8px 8px; padding:16px 0; overflow:auto; max-height:calc(100vh - 240px); }
+#docPaperWrap { position:relative; width:794px; margin:0 auto; transform-origin:top center; }
+#docPaper { width:794px; height:1123px; border:0; background:#fff; display:block; box-shadow:0 2px 12px rgba(0,0,0,.25); }
+#docPlaceholder { position:absolute; inset:0; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#bbb; font-size:13px; gap:8px; }
+#docPlaceholder i { font-size:34px; }
+@media (max-width:1250px) {
+    .docs-layout { flex-direction:column; }
+    .docs-form { width:100%; }
+}
+</style>
+{{end}}
+
+{{define "scripts"}}
+<script>
+(function() {
+    var previewTimer = null;
+    var lastHTML = '';
+
+    // ---- 表单收集 ----
+    function collect(download) {
+        return {
+            drill_name: $('#docName').val().trim(),
+            campaign_id: parseInt($('#docCampaign').val(), 10) || 0,
+            authorizer: $('#docAuthorizer').val().trim(),
+            authorizer_contact: $('#docAuthorizerContact').val().trim(),
+            authorizee: $('#docAuthorizee').val().trim(),
+            authorizee_contact: $('#docAuthorizeeContact').val().trim(),
+            purpose: $('#docPurpose').val(),
+            targets_desc: $('#docTargetsDesc').val().trim(),
+            target_count: parseInt($('#docCount').val(), 10) || 0,
+            start_date: $('#docStart').val(),
+            end_date: $('#docEnd').val(),
+            send_domain: $('#docDomain').val().trim(),
+            retain_days: parseInt($('#docRetain').val(), 10) || 30,
+            sign_date: $('#docSign').val(),
+            download: !!download
+        };
+    }
+
+    function postDoc(payload) {
+        return $.ajax({
+            url: '/api/docs/authorization',
+            method: 'POST',
+            contentType: 'application/json',
+            headers: { "Authorization": "Bearer " + user.api_key },
+            data: JSON.stringify(payload),
+            dataType: 'json'
+        });
+    }
+
+    function setStatus(text, isError) {
+        $('#docStatus').text(text || '').css('color', isError ? '#E53935' : 'var(--text-muted)');
+    }
+
+    // ---- 实时预览（防抖 500ms，不记审计） ----
+    function schedulePreview() {
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(refreshPreview, 500);
+    }
+
+    function refreshPreview() {
+        // 空表单（授权方未填）不发请求：避免初始加载即收到 400
+        if (!$('#docAuthorizer').val().trim()) { return; }
+        var payload = collect(false);
+        postDoc(payload).done(function(resp) {
+            lastHTML = (resp && resp.data && resp.data.html) || '';
+            $('#docPaper').attr('srcdoc', lastHTML);
+            $('#docPlaceholder').hide();
+            setStatus('预览已更新 ' + moment().format('HH:mm:ss'));
+        }).fail(function(xhr) {
+            var msg = '生成失败';
+            try { msg = JSON.parse(xhr.responseText).message || msg; } catch (e) {}
+            setStatus(msg, true);
+        });
+    }
+
+    // ---- A4 缩放适配预览列宽 ----
+    function fitPaper() {
+        var scale = ($('#docPaperWrap').parent().width() - 32) / 794;
+        if (scale > 1.25) scale = 1.25;
+        if (scale < 0.35) scale = 0.35;
+        $('#docPaperWrap').css('transform', 'scale(' + scale + ')')
+            .parent().css('min-height', 1123 * scale + 32 + 'px');
+    }
+
+    // ---- 下载 Word（.doc，带 BOM，记审计） ----
+    function sanitizeFilename(name) {
+        return (name || '').replace(/[\\\/:*?"<>|]/g, '_').trim() || '演练授权书';
+    }
+
+    function downloadWord() {
+        var payload = collect(true);
+        if (!payload.drill_name || !payload.authorizer || !payload.authorizee || !payload.start_date || !payload.end_date) {
+            Swal.fire({ title: '信息不完整', text: '请先填写演练名称、甲乙双方与时间窗口', type: 'warning', confirmButtonText: '知道了' });
+            return;
+        }
+        var $btn = $('#docDownload').prop('disabled', true);
+        postDoc(payload).done(function(resp) {
+            var html = (resp && resp.data && resp.data.html) || '';
+            lastHTML = html;
+            $('#docPaper').attr('srcdoc', html);
+            $('#docPlaceholder').hide();
+            var blob = new Blob(['\uFEFF' + html], { type: 'application/msword' });
+            var link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = sanitizeFilename(payload.drill_name) + '-演练授权书.doc';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+            setStatus('已下载，本次下载已记入审计日志 ' + moment().format('HH:mm:ss'));
+        }).fail(function(xhr) {
+            var msg = '下载失败';
+            try { msg = JSON.parse(xhr.responseText).message || msg; } catch (e) {}
+            Swal.fire({ title: '下载失败', text: msg, type: 'error', confirmButtonText: '知道了' });
+        }).always(function() {
+            $btn.prop('disabled', false);
+        });
+    }
+
+    // ---- 新标签页打开（打印 / 转 PDF 用） ----
+    function openTab() {
+        if (!lastHTML) {
+            Swal.fire({ title: '还没有可打开的文档', text: '请先填写表单生成预览', type: 'info', confirmButtonText: '知道了' });
+            return;
+        }
+        var blob = new Blob(['\uFEFF' + lastHTML], { type: 'text/html;charset=utf-8' });
+        window.open(URL.createObjectURL(blob), '_blank');
+    }
+
+    // ---- 活动联动预填 ----
+    function validDate(d) {
+        return d && moment(d).year() > 2000 ? moment(d).format('YYYY-MM-DD') : '';
+    }
+
+    function loadCampaigns() {
+        $.ajax({ url: '/api/campaigns/summary', dataType: 'json', headers: { "Authorization": "Bearer " + user.api_key } }).done(function(list) {
+            if (!list || !list.length) return;
+            list.sort(function(a, b) { return b.id - a.id; });
+            var options = list.map(function(c) {
+                var stat = c.stats && c.stats.total ? '（' + c.stats.total + ' 人）' : '';
+                return '<option value="' + c.id + '">' + escapeHtml(c.name) + stat + '</option>';
+            }).join('');
+            $('#docCampaign').append(options);
+        });
+    }
+
+    $('#docCampaign').on('change', function() {
+        var id = parseInt($(this).val(), 10);
+        if (!id) return;
+        $.ajax({ url: '/api/campaigns/' + id, dataType: 'json', headers: { "Authorization": "Bearer " + user.api_key } }).done(function(c) {
+            if (c.name) $('#docName').val(c.name);
+            var start = validDate(c.launch_date);
+            var end = validDate(c.send_by_date);
+            if (start) $('#docStart').val(start);
+            $('#docEnd').val(end || (start ? moment(start).add(1, 'day').format('YYYY-MM-DD') : ''));
+            var total = c.results ? c.results.length : 0;
+            if (total) $('#docCount').val(total);
+            if (c.url) {
+                var m = String(c.url).match(/^https?:\/\/([^\/:?#]+)/i);
+                if (m && m[1]) $('#docDomain').val(m[1]);
+            }
+            schedulePreview();
+        });
+    });
+
+    // ---- 初始化 ----
+    $('#docPurpose').val('检验员工对钓鱼邮件的识别与防范意识，评估组织当前安全意识水平，并根据演练结果开展针对性安全培训。');
+    $('#docSign').val(moment().format('YYYY-MM-DD'));
+    $(document).on('input change', '.docs-form input, .docs-form textarea', schedulePreview);
+    $('#docDownload').click(downloadWord);
+    $('#docOpenTab').click(openTab);
+    $(window).on('resize', fitPaper);
+
+    function escapeHtml(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    loadCampaigns();
+    fitPaper();
+    refreshPreview();
+})();
+</script>
+{{end}}

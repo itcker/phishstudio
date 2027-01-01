@@ -1,0 +1,308 @@
+{{define "body"}}
+<div class="col-sm-9 col-sm-offset-3 col-md-10 col-md-offset-2 main">
+    <div class="row">
+        <h1 class="page-header"><i class="fas fa-envelope-circle-check" style="color:var(--brand-primary)"></i> 邮件安全分析</h1>
+    </div>
+
+    <div class="ea-panel" style="padding:18px 20px;">
+        <div id="dropZone" class="ea-drop" data-tour="eml-upload">
+            <i class="fas fa-cloud-arrow-up"></i>
+            <p class="ea-drop-title">拖拽 .eml 邮件文件到此处，或点击选择</p>
+            <p class="ea-drop-sub">支持标准 .eml 原始邮件（含附件，最大 32MB）· 分析在服务端本地完成，不外发任何内容</p>
+            <button type="button" class="btn btn-primary" id="pickBtn"><i class="fas fa-folder-open"></i> 选择邮件文件</button>
+            <input type="file" id="emlFile" accept=".eml,.mail,message/rfc822" style="display:none;">
+        </div>
+        <div id="fileBar" style="display:none; margin-top:14px; align-items:center; gap:10px;">
+            <i class="fas fa-file-lines" style="color:var(--brand-primary);"></i>
+            <span id="fileName" style="font-weight:600; color:var(--text-primary);"></span>
+            <span id="fileSize" style="color:var(--text-muted); font-size:12px;"></span>
+            <button type="button" class="btn btn-primary" id="analyzeBtn" style="margin-left:auto;"><i class="fas fa-microscope"></i> 开始分析</button>
+        </div>
+    </div>
+
+    <div id="analyzing" style="display:none; text-align:center; padding:60px 0; color:var(--text-muted);">
+        <i class="fas fa-spinner fa-spin fa-2x"></i>
+        <p style="margin-top:12px;">正在解析邮件结构…</p>
+    </div>
+
+    <div id="report" style="display:none;">
+        <!-- 判定区：风险分 + 级别 + 摘要 -->
+        <div class="ea-verdict">
+            <div class="ea-score-ring" id="scoreRing"><span id="scoreValue">0</span></div>
+            <div class="ea-verdict-main">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <span class="ea-level" id="levelBadge">--</span>
+                    <span class="ea-platform" id="vPlatform" style="display:none;"><i class="fas fa-shield-halved"></i> 本平台演练邮件</span>
+                </div>
+                <div class="ea-v-subject" id="vSubject"></div>
+                <div class="ea-v-meta" id="vFrom"></div>
+                <div class="ea-v-meta" id="vDate"></div>
+                <div class="ea-v-meta" id="vPlatformDetail" style="display:none;"></div>
+            </div>
+        </div>
+
+        <div class="ea-grid">
+            <!-- 基本信息 -->
+            <div class="ea-panel">
+                <div class="ea-panel-header"><i class="fas fa-info-circle"></i> 基本信息</div>
+                <div class="ea-panel-body">
+                    <table class="ea-kv"><tbody id="infoTable"></tbody></table>
+                </div>
+            </div>
+            <!-- 发件认证 -->
+            <div class="ea-panel">
+                <div class="ea-panel-header"><i class="fas fa-shield-virus"></i> 发件认证（SPF / DKIM / DMARC）</div>
+                <div class="ea-panel-body">
+                    <table class="ea-kv"><tbody id="authRows"></tbody></table>
+                    <pre class="ea-raw" id="authRaw" style="display:none;"></pre>
+                </div>
+            </div>
+            <!-- 发件链路 -->
+            <div class="ea-panel">
+                <div class="ea-panel-header"><i class="fas fa-route"></i> 发件链路（自源头起）</div>
+                <div class="ea-panel-body">
+                    <ol class="ea-hops" id="hopList"></ol>
+                </div>
+            </div>
+            <!-- 评分明细 -->
+            <div class="ea-panel">
+                <div class="ea-panel-header"><i class="fas fa-list-check"></i> 风险评分明细</div>
+                <div class="ea-panel-body">
+                    <table class="ea-kv" id="signalTable"></table>
+                </div>
+            </div>
+            <!-- AI 深度研判 -->
+            <div class="ea-panel ea-span2">
+                <div class="ea-panel-header">
+                    <span><i class="fas fa-robot"></i> AI 深度研判</span>
+                    <span style="display:flex; gap:10px; align-items:center;">
+                        <span style="font-size:11px; color:var(--text-muted);"><i class="fas fa-circle-info"></i> 辅助意见，不替代规则评分</span>
+                        <button type="button" class="btn btn-primary" id="aiBtn" style="padding:5px 14px;"><i class="fas fa-robot"></i> 开始 AI 研判</button>
+                    </span>
+                </div>
+                <div class="ea-panel-body">
+                    <div id="aiIdle" class="ea-ai-hint">
+                        规则报告生成后，可让大模型从语义层面做第二意见复核：社工话术、身份伪装、BEC 商务诈骗等规则引擎抓不到的维度。
+                        需要在「账户设置 → AI 服务」中启用。
+                    </div>
+                    <div id="aiResult" style="display:none;"></div>
+                </div>
+            </div>
+            <!-- 链接清单 -->
+            <div class="ea-panel ea-span2">
+                <div class="ea-panel-header"><i class="fas fa-link"></i> 链接清单</div>
+                <div class="ea-panel-body" style="padding:0;">
+                    <table class="table ea-table">
+                        <thead><tr>
+                            <th style="width:45%;">链接地址</th><th>显示文字</th><th style="width:56px;">次数</th><th style="width:32%;">风险标</th>
+                        </tr></thead>
+                        <tbody id="linkTable"></tbody>
+                    </table>
+                </div>
+            </div>
+            <!-- 附件清单 -->
+            <div class="ea-panel ea-span2">
+                <div class="ea-panel-header"><i class="fas fa-paperclip"></i> 附件清单</div>
+                <div class="ea-panel-body" style="padding:0;">
+                    <table class="table ea-table">
+                        <thead><tr>
+                            <th style="width:32%;">文件名</th><th>类型</th><th style="width:90px;">大小</th><th style="width:40%;">风险标</th>
+                        </tr></thead>
+                        <tbody id="attTable"></tbody>
+                    </table>
+                </div>
+            </div>
+            <!-- 正文 -->
+            <div class="ea-panel ea-span2">
+                <div class="ea-panel-header">
+                    <span><i class="fas fa-file-lines"></i> 正文</span>
+                    <span class="ea-tabs">
+                        <button type="button" class="ea-tab active" data-pane="paneText">纯文本</button>
+                        <button type="button" class="ea-tab" data-pane="panePreview">HTML 预览</button>
+                        <button type="button" class="ea-tab" data-pane="paneSource">原始源码</button>
+                    </span>
+                </div>
+                <div class="ea-panel-body">
+                    <pre class="ea-text" id="paneText"></pre>
+                    <iframe id="panePreview" sandbox="" style="display:none; width:100%; height:480px; background:#fff; border:1px solid var(--border-color); border-radius:6px;" title="HTML 预览"></iframe>
+                    <pre class="ea-text" id="paneSource" style="display:none;"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* ========== 邮件分析页 ========== */
+.ea-panel {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+}
+.ea-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 13.5px;
+}
+.ea-panel-header i { margin-right: 8px; color: var(--brand-primary); }
+.ea-panel-body { padding: 14px 18px; }
+
+/* 上传区 */
+.ea-drop {
+    border: 2px dashed var(--border-color);
+    border-radius: 12px;
+    padding: 44px 20px;
+    text-align: center;
+    transition: all var(--transition-fast);
+    cursor: pointer;
+}
+.ea-drop:hover, .ea-drop.ea-drag {
+    border-color: var(--brand-primary);
+    background: rgba(0, 188, 212, 0.05);
+}
+.ea-drop > i { font-size: 42px; color: var(--brand-primary); }
+.ea-drop-title { margin: 14px 0 4px; font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.ea-drop-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
+
+/* 判定区 */
+.ea-verdict {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    padding: 22px 26px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    margin-bottom: 16px;
+}
+.ea-score-ring {
+    width: 110px; height: 110px; border-radius: 50%;
+    background: conic-gradient(var(--brand-primary) 0deg, var(--bg-tertiary) 0deg);
+    display: flex; align-items: center; justify-content: center;
+    position: relative; flex-shrink: 0;
+    transition: background 0.8s ease;
+}
+.ea-score-ring::before {
+    content: '';
+    position: absolute; inset: 9px; border-radius: 50%;
+    background: var(--bg-secondary);
+}
+#scoreValue {
+    position: relative; z-index: 1;
+    font-size: 30px; font-weight: 700;
+    font-family: var(--font-family-mono);
+    color: var(--text-primary);
+}
+.ea-verdict-main { min-width: 0; flex: 1; }
+.ea-level {
+    font-size: 13px; font-weight: 700; padding: 4px 14px;
+    border-radius: 14px; color: #fff;
+}
+.ea-platform {
+    font-size: 12px; font-weight: 600; padding: 4px 12px;
+    border-radius: 14px; background: rgba(0, 188, 212, 0.14); color: #0891A1;
+}
+.ea-v-subject {
+    font-size: 17px; font-weight: 700; color: var(--text-primary);
+    margin-top: 10px; word-break: break-all;
+}
+.ea-v-meta { font-size: 13px; color: var(--text-secondary); margin-top: 4px; word-break: break-all; }
+
+/* 双栏网格 */
+.ea-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+.ea-span2 { grid-column: 1 / -1; }
+@media (max-width: 1100px) { .ea-grid { grid-template-columns: 1fr; } }
+
+/* 键值表 */
+.ea-kv { width: 100%; font-size: 13px; border-collapse: collapse; }
+.ea-kv td { padding: 6px 4px; border-bottom: 1px solid var(--border-light); vertical-align: top; }
+.ea-kv tr:last-child td { border-bottom: none; }
+.ea-kv td:first-child { width: 110px; color: var(--text-muted); white-space: nowrap; }
+.ea-kv td:last-child { color: var(--text-primary); word-break: break-all; }
+
+/* 中继链路 */
+.ea-hops { margin: 0; padding-left: 22px; font-size: 13px; color: var(--text-secondary); }
+.ea-hops li { padding: 4px 0; word-break: break-all; }
+.ea-hops li b { color: var(--text-primary); }
+
+/* 数据表 */
+.ea-table { margin: 0; font-size: 13px; }
+.ea-table th {
+    font-size: 12px; font-weight: 600; color: var(--text-muted);
+    border-bottom: 1px solid var(--border-color) !important; padding: 10px 14px;
+}
+.ea-table td {
+    padding: 10px 14px; vertical-align: top;
+    border-bottom: 1px solid var(--border-light);
+    color: var(--text-secondary); word-break: break-all;
+}
+.ea-table tr:last-child td { border-bottom: none; }
+.ea-empty { text-align: center; color: var(--text-muted); padding: 18px 0 !important; }
+
+/* 徽标 */
+.ea-flag {
+    display: inline-block; font-size: 11px; padding: 2px 8px;
+    border-radius: 10px; margin: 1px 4px 1px 0; white-space: nowrap;
+    background: rgba(250, 84, 28, 0.12); color: #D4380D;
+}
+.ea-flag-ok { background: rgba(82, 196, 26, 0.13); color: #389E0D; }
+.ea-flag-info { background: rgba(255, 179, 0, 0.13); color: #AD6800; }
+
+/* 正文区 */
+.ea-text {
+    max-height: 480px; overflow: auto; margin: 0;
+    font-family: var(--font-family-mono); font-size: 12px; line-height: 1.6;
+    color: var(--text-secondary);
+    white-space: pre-wrap; word-break: break-all;
+    background: var(--bg-tertiary); border-radius: 6px; padding: 14px;
+}
+.ea-raw {
+    max-height: 160px; overflow: auto; margin: 10px 0 0;
+    font-family: var(--font-family-mono); font-size: 11.5px;
+    color: var(--text-muted); white-space: pre-wrap; word-break: break-all;
+    background: var(--bg-tertiary); border-radius: 6px; padding: 10px;
+}
+/* 正文页签 */
+.ea-tabs { display: flex; gap: 4px; }
+.ea-tab {
+    font-size: 12px; padding: 4px 12px; border-radius: 12px;
+    background: var(--bg-secondary); color: var(--text-muted);
+    border: 1px solid var(--border-color); cursor: pointer;
+}
+.ea-tab.active { background: var(--brand-primary); border-color: var(--brand-primary); color: #fff; }
+
+/* 评分信号条 */
+.ea-sig-bar {
+    display: inline-block; height: 6px; border-radius: 3px;
+    background: linear-gradient(90deg, #FA541C, #E53935); min-width: 8px;
+    vertical-align: middle; margin-right: 8px;
+}
+
+/* AI 研判 */
+.ea-ai-hint { color: var(--text-muted); font-size: 13px; padding: 10px 2px; }
+.ea-ai-verdict { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.ea-ai-badge { font-size: 14px; font-weight: 700; padding: 5px 16px; border-radius: 16px; color: #fff; }
+.ea-ai-conf { font-size: 13px; color: var(--text-secondary); }
+.ea-ai-conf-track { width: 160px; height: 8px; border-radius: 4px; background: var(--bg-tertiary); overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 8px; }
+.ea-ai-conf-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #1890FF, #00BCD4); }
+.ea-ai-sec { margin-top: 10px; font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
+.ea-ai-sec b { color: var(--text-primary); }
+.ea-ai-sec ul { margin: 4px 0 0; padding-left: 20px; }
+</style>
+{{end}}
+
+{{define "scripts"}}
+<script src="/js/dist/app/eml_analysis.min.js?v=20260948"></script>
+{{end}}

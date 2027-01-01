@@ -1,0 +1,155 @@
+{{define "body"}}
+<div class="col-sm-9 col-sm-offset-3 col-md-10 col-md-offset-2 main">
+    <div class="row">
+        <h1 class="page-header">
+            <i class="fas fa-paper-plane" style="color:var(--brand-primary)"></i> 发件配置
+        </h1>
+    </div>
+    <div id="flashes" class="row"></div>
+    <div class="row list-toolbar" data-tour="smtp-new">
+        <button type="button" class="btn btn-primary" onclick="edit(-1)" data-toggle="modal" data-backdrop="static"
+            data-target="#modal"><i class="fas fa-plus"></i> 新建配置</button>
+        <button type="button" class="btn btn-default" data-tour="smtp-eicar" onclick="downloadEICAR()" title="下载 EICAR 无害测试样本，检验邮件网关与终端杀软是否有效拦截">
+            <i class="fas fa-shield-virus"></i> 防护通道检验（EICAR）
+        </button>
+    </div>
+    <div class="mb-3"></div>
+    <div id="loading">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin fa-3x"></i>
+            <p>加载中...</p>
+        </div>
+    </div>
+    <div id="emptyMessage" class="row" style="display:none;">
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="fas fa-paper-plane"></i>
+            </div>
+            <h3>暂无发件配置</h3>
+            <p>创建您的第一个发件配置开始演练</p>
+        </div>
+    </div>
+    <div class="row">
+        <table id="profileTable" class="table table-modern" style="display:none;">
+            <thead>
+                <tr>
+                    <th>配置名称</th>
+                    <th>接口类型</th>
+                    <th>最后修改时间</th>
+                    <th class="no-sort"></th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+    </div>
+</div>
+<!-- Modal -->
+<div class="modal fade" id="modal" tabindex="-1" role="dialog" aria-labelledby="modalLabel">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" aria-label="关闭" onclick="dismiss()"><span
+                        aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="profileModalLabel">新建发件配置</h4>
+            </div>
+            <div class="modal-body">
+                <div class="row" id="modal.flashes"></div>
+                <form>
+                    <div class="form-group">
+                        <label class="control-label" for="name">配置名称：</label>
+                        <input type="text" class="form-control" placeholder="输入配置名称" id="name" autofocus />
+                        <label class="control-label" for="interface_type">接口类型：</label>
+                        <input type="text" class="form-control" value="SMTP" id="interface_type" disabled />
+                        <label class="control-label" for="from">SMTP 发件人： <i class="fas fa-question-circle"
+                                data-toggle="tooltip" data-placement="right" title="设置为发件域名的邮箱地址以绕过 SPF 检查。可以在邮件模板中设置信封发件人。"></i></label>
+                        <input type="text" class="form-control" placeholder="test@example.com" id="from"
+                            required />
+                        <label class="control-label" for="host">主机地址：</label>
+                        <input type="text" class="form-control" placeholder="smtp.example.com:25" id="host" required />
+                        <label class="control-label" for="username">用户名：</label>
+                        <input type="text" class="form-control" placeholder="用户名" id="username" />
+                        <label class="control-label" for="password">密码：</label>
+                        <input type="password" class="form-control" placeholder="密码" id="password" />
+                        <div class="checkbox checkbox-primary">
+                            <input id="ignore_cert_errors" type="checkbox" checked>
+                            <label for="ignore_cert_errors">忽略证书错误 <i class="fas fa-question-circle"
+                                    data-toggle="tooltip" data-placement="right" title="忽略常见证书错误（如自签名证书），但会使您暴露于中间人攻击风险中！"></i></label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="control-label">邮件头：</label>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <input type="text" class="form-control" name="headerKey" id="headerKey" placeholder="X-Custom-Header">
+                            </div>
+                            <div class="col-md-4">
+                                <input type="text" class="form-control" name="headerValue" id="headerValue" placeholder='{{"{{"}}.URL{{"}}"}}'>
+                            </div>
+                            <div class="col-md-2">
+                                <button id="addCustomHeader" class="btn btn-danger btn-headers" type="button"><i class="fas fa-plus"></i> 添加自定义头</button>
+                            </div>
+                        </div>
+                    </div>
+                    <table id="headersTable" class="table table-hover table-striped table-condensed">
+                        <thead>
+                            <tr>
+                                <th>邮件头</th>
+                                <th>值</th>
+                                <th class="no-sort"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                    <button type="button" data-toggle="modal" data-backdrop="static" data-target="#sendTestEmailModal"
+                        class="btn btn-primary"><i class="fas fa-envelope"></i> 发送测试邮件</button>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" onclick="dismiss()">取消</button>
+                <button type="button" class="btn btn-primary" id="modalSubmit">保存配置</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Send Test Email Modal -->
+<div class="modal fade" id="sendTestEmailModal" tabindex="-1" role="dialog" aria-labelledby="modalLabel">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="关闭"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="sendTestEmailModalTitle">发送测试邮件</h4>
+            </div>
+            <div class="modal-body">
+                <div class="row" id="sendTestEmailModal.flashes"></div>
+                <div class="row">
+                    <div class="col-sm-12">
+                        <label class="control-label" for="to">发送测试邮件到：</label>
+                    </div>
+                    <br>
+                    <div class="col-sm-2">
+                        <input type="text" class="form-control" placeholder="姓氏" name="to_last_name">
+                    </div>
+                    <div class="col-sm-2">
+                        <input type="text" class="form-control" placeholder="名字" name="to_first_name">
+                    </div>
+                    <div class="col-sm-4">
+                        <input type="email" class="form-control" placeholder="邮箱" name="to_email" required>
+                    </div>
+                    <div class="col-sm-4">
+                        <input type="text" class="form-control" placeholder="职位" name="to_position">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" data-dismiss="modal" class="btn btn-default">取消</button>
+                <button type="button" class="btn btn-primary" id="sendTestModalSubmit" onclick="sendTestEmail()"><i
+                        class="fas fa-envelope"></i> 发送</button>
+            </div>
+        </div>
+    </div>
+</div>
+{{end}} {{define "scripts"}}
+<script src="/js/dist/app/sending_profiles.min.js?v=20261120"></script>
+{{end}}

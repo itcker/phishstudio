@@ -1,0 +1,228 @@
+{{define "body"}}
+<div class="col-sm-9 col-sm-offset-3 col-md-10 col-md-offset-2 main">
+    <div class="row">
+        <h1 class="page-header"><i class="fas fa-box-open" style="color:var(--brand-primary)"></i> 模板管理</h1>
+    </div>
+    <ul class="nav nav-tabs page-tabs">
+        <li class="active"><a href="/templates"><i class="fas fa-file-text"></i> 邮件模板</a></li>
+        <li><a href="/landing_pages"><i class="fas fa-link"></i> 钓鱼页面</a></li>
+        <li><a href="/training_pages"><i class="fas fa-mortar-board"></i> 培训页面</a></li>
+    </ul>
+
+    <div id="flashes" class="row"></div>
+    <div class="row list-toolbar" data-tour="tpl-new">
+        <button type="button" class="btn btn-primary" onclick="edit(-1)" data-toggle="modal" data-backdrop="static"
+            data-target="#modal"><i class="fas fa-plus"></i> 新建模板</button>
+        <button type="button" class="btn btn-success" data-toggle="modal" data-target="#presetModal" data-tour="tpl-library">
+            <i class="fas fa-th-large"></i> 邮件模板库
+        </button>
+    </div>
+    <div class="mb-3"></div>
+    <div id="loading">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin fa-3x"></i>
+            <p>加载中...</p>
+        </div>
+    </div>
+    <div id="emptyMessage" class="row" style="display:none;">
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="fas fa-file-text"></i>
+            </div>
+            <h3>暂无邮件模板</h3>
+            <p>创建您的第一个邮件模板开始演练</p>
+        </div>
+    </div>
+    <div class="row">
+        <table id="templateTable" class="table table-modern" style="display:none;">
+            <thead>
+                <tr>
+                    <th>模板名称</th>
+                    <th>修改时间</th>
+                    <th class="no-sort"></th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+    </div>
+</div>
+<!-- Modal -->
+<div class="modal fade" id="modal" tabindex="-1" role="dialog" aria-labelledby="modalLabel">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" aria-label="关闭" onclick="dismiss()"><span
+                        aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="templateModalLabel">新建邮件模板</h4>
+            </div>
+            <div class="modal-body">
+                <div class="row" id="modal.flashes"></div>
+                <label class="control-label" for="name">模板名称：</label>
+                <div class="form-group">
+                    <input type="text" class="form-control" ng-model="template.name" placeholder="输入模板名称" id="name"
+                        autofocus />
+                </div>
+                <div class="form-group">
+                    <button class="btn btn-danger" data-toggle="modal" data-backdrop="static" data-target="#importEmailModal"><i
+                            class="fas fa-envelope"></i>
+                        导入邮件</button>
+                    <button type="button" class="btn btn-purple" onclick="aiGenerateEmail()"><i class="fas fa-magic"></i> AI 生成</button>
+                </div>
+                <label class="control-label" for="envelope-sender">发件人地址： <i class="fas fa-question-circle" data-toggle="tooltip" data-placement="right" title="显示给用户的发件人地址。默认使用发件配置中的 SMTP 发件人。"></i></label>
+                <div class="form-group">
+                    <input type="text" class="form-control" placeholder="姓名 <test@example.com>" id="envelope-sender" />
+                </div>
+                <label class="control-label" for="subject">邮件主题：</label>
+                <div class="form-group">
+                    <input type="text" class="form-control" placeholder="输入邮件主题" id="subject" />
+                </div>
+                <ul class="nav nav-tabs" role="tablist">
+                    <li class="active" role="presentation"><a href="#text" aria-controls="text" role="tab" data-toggle="tab">文本</a></li>
+                    <li role="presentation"><a href="#html" aria-controls="html" role="tab" data-toggle="tab">HTML</a></li>
+                </ul>
+                <div class="tab-content">
+                    <div role="tabpanel" class="tab-pane active" id="text">
+                        <textarea rows="10" id="text_editor" class="gophish-editor form-control" placeholder="纯文本内容"></textarea>
+                    </div>
+                    <div role="tabpanel" class="tab-pane" id="html">
+                        <textarea id="html_editor"></textarea>
+                    </div>
+                </div>
+                <div class="checkbox checkbox-primary">
+                    <input id="use_tracker_checkbox" type="checkbox" checked>
+                    <label for="use_tracker_checkbox">添加追踪图片</label>
+                </div>
+                <span class="btn btn-danger btn-file"><i class="fas fa-plus"></i> 添加附件
+                    <input id="attachmentUpload" type="file" onchange="attach(this.files)" multiple>
+                </span>
+                <br />
+                <br />
+                <table id="attachmentsTable" class="table">
+                    <thead>
+                        <tr>
+                            <th class="no-sort"></th>
+                            <th>文件名</th>
+                            <th class="no-sort"></th>
+                            <th class="datatable_hidden no-sort">内容</th>
+                            <th class="datatable_hidden no-sort">类型</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+                <hr>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" onclick="dismiss()">取消</button>
+                <button type="button" class="btn btn-primary" id="modalSubmit">保存模板</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Modal -->
+<div class="modal fade" id="importEmailModal" tabindex="-1" role="dialog" aria-labelledby="modalLabel">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="关闭"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="importEmailModalLabel">导入邮件</h4>
+            </div>
+            <div class="modal-body">
+                <div class="row" id="modal.flashes"></div>
+                <label class="control-label" for="email">邮件内容：</label>
+                <div class="form-group">
+                    <textarea rows="10" id="email_content" class="gophish-editor form-control" placeholder="原始邮件源码"></textarea>
+                </div>
+                <div class="checkbox checkbox-primary">
+                    <input id="convert_links_checkbox" type="checkbox" checked>
+                    <label for="convert_links_checkbox">将链接改为指向钓鱼页面</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" data-dismiss="modal" class="btn btn-default">取消</button>
+                <button type="button" class="btn btn-primary" id="modalSubmit" onclick="importEmail()">导入</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- AI Generate Email Modal -->
+<div class="modal fade" id="aiGenerateEmailModal" tabindex="-1" role="dialog" aria-labelledby="aiGenerateEmailModalLabel">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="关闭"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="aiGenerateEmailModalLabel">AI 生成邮件模板</h4>
+            </div>
+            <div class="modal-body">
+                <div class="row" id="modal.flashes"></div>
+                <label class="control-label" for="ai_scenario">场景描述：</label>
+                <div class="form-group">
+                    <textarea rows="4" id="ai_scenario" class="form-control" placeholder="描述你想模拟的钓鱼场景，例如：密码过期通知"></textarea>
+                </div>
+                <label class="control-label" for="ai_industry">目标行业：</label>
+                <div class="form-group">
+                    <select id="ai_industry" class="form-control">
+                        <option value="通用">通用</option>
+                        <option value="金融/银行">金融/银行</option>
+                        <option value="科技/互联网">科技/互联网</option>
+                        <option value="政府/公共">政府/公共</option>
+                        <option value="教育">教育</option>
+                        <option value="医疗">医疗</option>
+                        <option value="制造业">制造业</option>
+                    </select>
+                </div>
+                <label class="control-label" for="ai_tone">邮件语气：</label>
+                <div class="form-group">
+                    <select id="ai_tone" class="form-control">
+                        <option value="正式">正式</option>
+                        <option value="紧急">紧急</option>
+                        <option value="友好">友好</option>
+                        <option value="权威">权威</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" data-dismiss="modal" class="btn btn-default">取消</button>
+                <button type="button" class="btn btn-primary" id="aiGenEmailSubmit" onclick="submitAIGenerateEmail()"><i class="fas fa-magic"></i> 生成</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Preset Template Library Modal -->
+<div class="modal fade" id="presetModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">预置模板库</h4>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <!-- 左侧分类导航 -->
+                    <div class="col-md-3">
+                        <ul class="nav nav-pills nav-stacked" id="presetCategories">
+                            <li class="active"><a href="#" data-category="all">全部</a></li>
+                            <li><a href="#" data-category="密码安全">密码安全</a></li>
+                            <li><a href="#" data-category="快递物流">快递物流</a></li>
+                            <li><a href="#" data-category="IT通知">IT通知</a></li>
+                            <li><a href="#" data-category="财务">财务</a></li>
+                            <li><a href="#" data-category="人事">人事</a></li>
+                            <li><a href="#" data-category="附件演练">附件演练</a></li>
+                            <li><a href="#" data-category="季节性话术">季节性话术</a></li>
+                        </ul>
+                    </div>
+                    <!-- 右侧模板卡片 -->
+                    <div class="col-md-9" id="presetCards">
+                        <!-- JS动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{{end}}
+{{define "scripts"}}
+<script src="/js/dist/app/autocomplete.min.js?v=20261008"></script>
+<script src="/js/dist/app/templates.min.js?v=20261121"></script>
+{{end}}

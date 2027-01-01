@@ -1,0 +1,304 @@
+{{define "body"}}
+<div class="col-sm-9 col-sm-offset-3 col-md-10 col-md-offset-2 main">
+    <div class="row">
+        <h1 class="page-header">账户设置</h1>
+    </div>
+    <div id="flashes" class="row"></div>
+    {{template "flashes" .Flashes}}
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="active" role="presentation"><a href="#mainSettings" aria-controls="mainSettings" role="tab"
+                data-toggle="tab"><i class="fas fa-user-gear"></i> 账户设置</a></li>
+        <li role="presentation"><a href="#uiSettings" aria-controls="uiSettings" role="tab" data-toggle="tab"><i class="fas fa-palette"></i> 界面设置</a></li>
+        <li role="presentation"><a href="#reportingSettings" aria-controls="reportingSettings" role="tab" id="reporttab"
+            data-toggle="tab"><i class="fas fa-chart-line"></i> 报告设置</a></li>
+        {{if .ModifySystem}}
+        <li role="presentation"><a href="#aiSettings" aria-controls="aiSettings" role="tab" data-toggle="tab"><i class="fas fa-robot"></i> AI 配置</a></li>
+        {{end}}
+    </ul>
+    <div class="tab-content">
+        <div role="tabpanel" class="tab-pane active" id="mainSettings">
+            <br />
+            <div class="row" style="margin-bottom:14px;">
+                <label class="col-sm-2 control-label form-label">双因素认证：</label>
+                <div class="col-sm-6">
+                    <div style="padding:12px 16px;background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:8px;">
+                        <span id="totpState" style="margin-right:12px;">检查中...</span>
+                        <button type="button" class="btn btn-default btn-sm" id="totpSetupBtn"><i class="fas fa-shield-halved"></i> 绑定动态口令</button>
+                    </div>
+                    <span class="help-block" style="font-size:12px;">绑定后登录需额外输入 6 位动态口令（扫码绑定，Google / Microsoft Authenticator 等验证器均支持），显著提升管理端安全性。</span>
+                </div>
+            </div>
+            <br />
+            <div class="row">
+                <label for="api_key" class="col-sm-2 control-label form-label">API 密钥：</label>
+                <div class="col-md-6">
+                    <input type="text" id="api_key" onclick="this.select();" value="{{.User.ApiKey}}"
+                        class="form-control" readonly />
+                </div>
+                <form id="apiResetForm">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-refresh"></i> 重置</button>
+                    <input type="hidden" name="csrf_token" value="{{.Token}}" />
+                </form>
+            </div>
+            <br />
+            <form id="settingsForm">
+                <div class="row">
+                    <label for="username" class="col-sm-2 control-label form-label">用户名：</label>
+                    <div class="col-md-6">
+                        <input type="text" id="username" name="username" value="{{.User.Username}}"
+                            class="form-control" />
+                    </div>
+                </div>
+                <br />
+                <div class="row">
+                    <label for="current_password" class="col-sm-2 control-label form-label">原密码：</label>
+                    <div class="col-md-6">
+                        <input type="password" id="current_password" name="current_password" autocomplete="off"
+                            class="form-control" />
+                    </div>
+                </div>
+                <br />
+                <div class="row">
+                    <label for="new_password" class="col-sm-2 control-label form-label">新密码：</label>
+                    <div class="col-md-6">
+                        <input type="password" id="password" name="new_password" autocomplete="new-password"
+                            class="form-control" />
+                        <div class="hidden" id="password-strength-container">
+                            <div class="progress" id="password-strength">
+                                <div id="password-strength-bar" class="progress-bar" role="progressbar"
+                                    aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                            <span id="password-strength-description"></span>
+                        </div>
+                    </div>
+                </div>
+                <br />
+                <div class="row">
+                    <label for="confirm_new_password" class="col-sm-2 control-label form-label">确认新密码：</label>
+                    <div class="col-md-6">
+                        <input type="password" id="confirm_new_password" name="confirm_new_password" autocomplete="off"
+                            class="form-control" />
+                    </div>
+                </div>
+                <input type="hidden" name="csrf_token" value="{{.Token}}" />
+                <br />
+                <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> 保存</button>
+            </form>
+            <br />
+        </div>
+        <div role="tabpanel" class="tab-pane" id="uiSettings">
+            <br />
+            <div style="padding:16px; background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:8px;">
+                <p style="font-size:14px; color:var(--text-secondary); line-height:2; margin:0;">
+                    <b>主题与品牌色</b><br>
+                    明暗主题切换、品牌色选择请使用<b>导航栏右上角的控件</b>：<br>
+                    <i class="fas fa-palette" style="color:var(--brand-primary);"></i> 调色盘 — 5 套品牌色（青/蓝/绿/火橙/玫红）<br>
+                    <i class="fas fa-moon"></i> / <i class="fas fa-sun"></i> 太阳/月亮 — 亮色与暗色切换<br>
+                    偏好自动记忆，下次登录自动恢复。
+                </p>
+            </div>
+        </div>
+        <div role="tabpanel" class="tab-pane" id="reportingSettings">
+            <form id="imapForm" >
+            <br />
+            <div class="row">
+                <div class="col-md-6">
+                    监控一个 IMAP 账户用于接收用户报告的钓鱼邮件。
+                </div>
+             </div>
+            <br />
+
+            <div class="row">
+                <div class="col-md-6">
+                <div class="checkbox checkbox-primary">
+                    <input id="use_imap" type="checkbox">
+                    <label for="use_imap">启用邮件账户监控</label>
+                </div>
+                </div>
+             </div>
+            <br />
+
+
+            <div class="row">
+                <label for="imaphost" class="col-sm-2 control-label form-label">IMAP 主机：</label>
+                <div class="col-md-6">
+                    <input type="text" id="imaphost" name="imaphost" placeholder="imap.example.com"
+                        class="form-control" />
+                </div>
+            </div>
+            <br />
+
+            <div class="row">
+                <label for="imapport" class="col-sm-2 control-label form-label">IMAP 端口：</label>
+                <div class="col-md-6">
+                    <input type="text" id="imapport" name="imapport" placeholder="993"
+                        class="form-control" />
+                </div>
+            </div>
+            <br />
+
+            <div class="row">
+                <label for="imapusername" class="col-sm-2 control-label form-label">IMAP 用户名：</label>
+                <div class="col-md-6">
+                    <input type="text" id="imapusername" name="imapusername" placeholder="用户名"
+                        class="form-control" />
+                </div>
+            </div>
+            <br />
+
+            <div class="row">
+                <label for="imappassword" class="col-sm-2 control-label form-label">IMAP 密码：</label>
+                <div class="col-md-6">
+                    <input type="password" id="imappassword" name="imappassword" placeholder="密码" autocomplete="off"
+                        class="form-control" />
+                </div>
+            </div>
+            <br />
+
+
+            <div class="row">
+                <label for="use_tls" class="col-sm-2 control-label form-label">使用 TLS：</label>
+                <div class="col-md-6">
+                    <div class="checkbox checkbox-primary">
+                        <input id="use_tls" type="checkbox">
+                        <label for="use_tls"></label>
+                    </div>
+
+                </div>
+            </div>
+
+             <!-- 高级设置-->
+            <div id="advancedarea" style="display: none;">
+                <hr>
+                <div class="row">
+                <label for="folder" class="col-sm-2 control-label form-label">文件夹：</label>
+                    <div class="col-md-6">
+                        <input type="text" id="folder" name="folder" placeholder="留空则使用默认的 INBOX。"
+                            class="form-control" />
+                    </div>
+                </div>
+                <br />
+
+                <div class="row">
+                    <label for="folder" class="col-sm-2 control-label form-label" data-toggle="tooltip" title="检查新邮件的频率，最小 30 秒。">轮询频率：</label>
+                        <div class="col-md-6">
+                            <input type="number" id="imapfreq" name="imapfreq" placeholder="留空则默认为每 60 秒。"
+                                class="form-control" />
+                        </div>
+                    </div>
+                    <br />
+
+                <div class="row">
+                    <label for="restrictdomain" class="col-sm-2 control-label form-label" data-toggle="tooltip" title="仅检查来自指定域名的报告邮件。">限制域名：</label>
+                    <div class="col-md-6">
+                        <input type="text" id="restrictdomain" name="restrictdomain" placeholder="例如：example.com。留空则不限域名。"
+                            class="form-control" />
+                    </div>
+                </div>
+                <br />
+
+                <div class="row">
+                    <label for="ignorecerterrors" class="col-sm-2 control-label form-label" data-toggle="tooltip" title="忽略常见证书错误（如自签名证书），但会使您暴露于中间人攻击风险中！">忽略证书错误：</label>
+                    <div class="col-md-6">
+                        <div class="checkbox checkbox-primary">
+                            <input id="ignorecerterrors" type="checkbox">
+                            <label for="ignorecerterrors"></label>
+                        </div>
+                    </div>
+                </div>
+                <br />
+
+                <div class="row">
+                    <label for="deletecampaign" class="col-sm-2 control-label form-label" data-toggle="tooltip" title="在邮件被报告后删除活动邮件。">删除活动邮件：</label>
+                    <div class="col-md-6">
+                        <div class="checkbox checkbox-primary">
+                            <input id="deletecampaign" type="checkbox">
+                            <label for="deletecampaign"></label>
+                        </div>
+
+                    </div>
+                </div>
+                <br />
+
+                <div class="row" id="lastlogindiv">
+                <label for="lastlogin" class="col-sm-2 control-label form-label">上次成功登录：</label>
+                <div class="col-md-6">
+                    <input type="text" id="lastlogin" name="lastlogin" placeholder="检查中..." disabled
+                        class="form-control border-0" />
+                    </div>
+                </div>
+                <br />
+                <input type="hidden" id="lastloginraw" name="lastloginraw" value="">
+
+            </div>
+
+            <div class="row">
+                <label for="advancedsettings" class="col-sm-2 control-label form-label"></label>
+                <div class="col-md-6 text-right">
+                    <button class="btn-xs btn-link" id="advanced" type="button">高级设置</button>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" id ="savesettings" type="button"><i class="fas fa-save"></i> 保存</button>
+            <button class="btn btn-primary" id="validateimap" type="button"><i class="fas fa-wrench"></i> 测试设置</button>
+
+
+        </form>
+
+        </div>
+        {{if .ModifySystem}}
+        <div role="tabpanel" class="tab-pane" id="aiSettings">
+            <br />
+            <div class="row">
+                <div class="col-md-6">
+                    配置 AI 模型用于智能生成邮件、培训页面和活动分析。支持 OpenAI、DeepSeek、通义千问、Moonshot、智谱等兼容接口。
+                </div>
+            </div>
+            <br />
+            <div id="aiStatusBadge" style="margin-bottom:16px;">
+                <span class="label label-default">检查中...</span>
+            </div>
+            <form id="aiConfigForm">
+                <div class="row">
+                    <label class="col-sm-2 control-label form-label">API Key：</label>
+                    <div class="col-md-6">
+                        <input type="password" id="ai_api_key" name="api_key" class="form-control" placeholder="sk-..." autocomplete="off" />
+                        <small id="ai_key_status" style="color:var(--text-muted);"></small>
+                    </div>
+                </div>
+                <br />
+                <div class="row">
+                    <label class="col-sm-2 control-label form-label">模型名称：</label>
+                    <div class="col-md-6">
+                        <input type="text" id="ai_model" name="model" class="form-control" placeholder="deepseek-chat" />
+                        <small style="color:var(--text-muted);">例如：deepseek-chat、gpt-4o、qwen-turbo、moonshot-v1-8k</small>
+                    </div>
+                </div>
+                <br />
+                <div class="row">
+                    <label class="col-sm-2 control-label form-label">API 地址：</label>
+                    <div class="col-md-6">
+                        <input type="text" id="ai_base_url" name="base_url" class="form-control" placeholder="https://api.deepseek.com/v1" />
+                        <small style="color:var(--text-muted);">留空则根据模型自动选择</small>
+                    </div>
+                </div>
+                <br />
+                <div class="row">
+                    <label class="col-sm-2 control-label form-label">最大 Tokens：</label>
+                    <div class="col-md-6">
+                        <input type="number" id="ai_max_tokens" name="max_tokens" class="form-control" value="2048" min="256" max="32768" />
+                    </div>
+                </div>
+                <br />
+                <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> 保存配置</button>
+                <button class="btn btn-default" type="button" id="aiTestBtn"><i class="fas fa-vial"></i> 测试连接</button>
+            </form>
+        </div>
+        {{end}}
+    </div>
+</div>
+{{end}} {{define "scripts"}}
+<script src="/js/dist/app/passwords.min.js?v=20261008"></script>
+<script src="/js/src/vendor/qrcode.js"></script>
+    <script src="/js/dist/app/settings.min.js?v=20261129"></script>
+{{end}}

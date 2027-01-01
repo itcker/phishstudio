@@ -1,0 +1,369 @@
+{{ define "base" }}
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="view-transition" content="same-origin">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PhishStudio">
+    <meta name="author" content="PhishStudio">
+    <link rel="shortcut icon" href="/images/favicon.ico?v=20260929">
+
+    <title>登录 - {{if .Branding.ProductName}}{{.Branding.ProductName}}{{else}}PhishStudio{{end}}</title>
+
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem('theme');
+            if (savedTheme) {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            // 品牌主题色预置（防闪屏）：与 theme.js 的 storageKey/defaultId 保持一致
+            try {
+                document.documentElement.setAttribute('data-brand',
+                    localStorage.getItem('brandTheme') || 'cyan');
+            } catch (e) {
+                document.documentElement.setAttribute('data-brand', 'cyan');
+            }
+        })();
+    </script>
+    <link href="/css/dist/gophish.css?v=20261204" rel="stylesheet" type="text/css">
+</head>
+
+<body class="login-page">
+    <style>
+        /* ========== 登录页（自包含固定样式：近黑底 + 白色圆角卡片） ========== */
+        html, body.login-page {
+            height: 100% !important;
+            margin: 0 !important;
+        }
+        body.login-page {
+            display: flex !important;
+            justify-content: center !important;
+            align-items: center !important;
+            background: #111111 !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif !important;
+        }
+        /* 卡片：白色圆角 · 大投影 */
+        .lp-card {
+            width: 420px;
+            max-width: calc(100vw - 32px);
+            background: #FFFFFF;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+            padding: 40px 40px 36px;
+            box-sizing: border-box;
+        }
+        .lp-title {
+            margin: 0 0 32px;
+            font-size: 20px;
+            font-weight: 700;
+            color: #262626;
+            letter-spacing: 2px;
+            text-align: center;
+        }
+        /* 垂直表单：标签在上 */
+        .lp-field {
+            margin-bottom: 24px;
+        }
+        .lp-label {
+            display: block;
+            font-size: 14px;
+            color: #262626;
+            margin-bottom: 8px;
+        }
+        .lp-req {
+            color: #E53935;
+            margin-right: 4px;
+        }
+        .lp-input {
+            display: block;
+            width: 100%;
+            height: 44px;
+            padding: 0 14px;
+            font-size: 14px;
+            color: #262626;
+            background: #FFFFFF;
+            border: 1px solid #D9D9D9;
+            border-radius: 8px;
+            box-sizing: border-box;
+            outline: none;
+            box-shadow: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .lp-input::placeholder {
+            color: #BFBFBF;
+        }
+        .lp-input:hover {
+            border-color: var(--brand-primary, #00BCD4);
+        }
+        .lp-input:focus {
+            border-color: var(--brand-primary, #00BCD4);
+            outline: none;
+        }
+        /* 中和全局 :focus-visible 无障碍描边（带 !important，登录页输入框不需要外圈） */
+        body.login-page .lp-input:focus-visible,
+        body.login-page .lp-pwd-toggle:focus-visible {
+            outline: none !important;
+            box-shadow: none !important;
+        }
+        /* 密码框 + 可见性切换眼睛 */
+        .lp-pwd {
+            position: relative;
+        }
+        .lp-pwd .lp-input {
+            padding-right: 42px;
+        }
+        .lp-pwd-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 0;
+            background: none;
+            padding: 4px;
+            margin: 0;
+            color: #8C8C8C;
+            font-size: 15px;
+            line-height: 1;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .lp-pwd-toggle:hover {
+            color: var(--brand-primary, #00BCD4);
+        }
+        .lp-btn {
+            display: block;
+            width: 100%;
+            height: 44px;
+            margin-top: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            letter-spacing: 6px;
+            text-indent: 6px;
+            font-family: inherit;
+            color: #FFFFFF;
+            background: var(--brand-primary, #00BCD4);
+            border: 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .lp-btn:hover {
+            background: var(--brand-primary-light, #40DCEC);
+        }
+        .lp-btn:active {
+            background: var(--brand-primary-dark, #0094AB);
+        }
+        /* flashes 告警条适配白色卡片 */
+        body.login-page .alert {
+            border-radius: 8px;
+            font-size: 13px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        /* ========== 动态背景层：光斑/粒子画布 + 暗角，鼠标视差由 JS 驱动 ========== */
+        #lpBg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            width: 100%;
+            height: 100%;
+        }
+        body.login-page::before {
+            /* 暗角：四角压暗，聚焦中心 */
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.55) 100%);
+        }
+        .lp-card {
+            position: relative;
+            z-index: 2;
+            will-change: transform;
+        }
+    </style>
+
+    <canvas id="lpBg" aria-hidden="true"></canvas>
+
+    <div class="lp-card">
+        <h1 class="lp-title">{{if .Branding.ProductName}}{{.Branding.ProductName}}{{else}}PhishStudio{{end}}</h1>
+
+        <form action="" method="POST">
+            {{template "flashes" .Flashes}}
+
+            <div class="lp-field">
+                <label for="username" class="lp-label"><span class="lp-req">*</span>账号</label>
+                <input type="text" name="username" id="username" class="lp-input" placeholder="请输入账号" required autofocus>
+            </div>
+
+            <div class="lp-field">
+                <label for="password" class="lp-label"><span class="lp-req">*</span>密码</label>
+                <div class="lp-pwd">
+                    <input type="password" name="password" id="password" class="lp-input" placeholder="请输入密码" autocomplete="off" required>
+                    <button type="button" class="lp-pwd-toggle" id="pwdToggle" aria-label="显示密码">
+                        <i class="fas fa-eye-slash" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="lp-field">
+                <label for="totp" class="lp-label">动态口令 <span style="font-weight:400;color:#BFBFBF;">（未启用双因素可留空）</span></label>
+                <input type="text" name="totp" id="totp" class="lp-input" placeholder="6 位动态口令（如已绑定）"
+                    autocomplete="one-time-code" inputmode="numeric" maxlength="6" style="letter-spacing:4px;">
+            </div>
+
+            <input type="hidden" name="csrf_token" value="{{.Token}}" />
+
+            <button class="lp-btn" type="submit">登 录</button>
+        </form>
+    </div>
+
+    <script src="/js/dist/vendor.min.js?v=20260932"></script>
+    <script>
+        // 密码可见性切换
+        (function () {
+            var pwd = document.getElementById('password');
+            var toggle = document.getElementById('pwdToggle');
+            if (!pwd || !toggle) return;
+            toggle.addEventListener('click', function () {
+                var show = pwd.type === 'password';
+                pwd.type = show ? 'text' : 'password';
+                toggle.querySelector('i').className = show ? 'fas fa-eye' : 'fas fa-eye-slash';
+                toggle.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+                pwd.focus();
+            });
+        })();
+    </script>
+    <script>
+        // 动态背景：品牌色系光斑缓慢漂浮 + 微粒子上浮，鼠标移动整层视差跟随。
+        // prefers-reduced-motion 时退化为静态单帧渲染。
+        (function () {
+            var canvas = document.getElementById('lpBg');
+            if (!canvas || !canvas.getContext) return;
+            var ctx = canvas.getContext('2d');
+            var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            // 品牌主色（读 CSS 变量，兜底青色）
+            var rgb = '0,188,212';
+            try {
+                var v = getComputedStyle(document.documentElement).getPropertyValue('--brand-primary-rgb').trim();
+                if (v) rgb = v;
+            } catch (e) { /* 保持兜底 */ }
+
+            var W = 0, H = 0, DPR = 1;
+            function resize() {
+                DPR = Math.min(window.devicePixelRatio || 1, 2);
+                W = window.innerWidth; H = window.innerHeight;
+                canvas.width = W * DPR; canvas.height = H * DPR;
+                ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+            }
+            resize();
+            window.addEventListener('resize', function () { resize(); if (reduceMotion) draw(0); });
+
+            // 光斑：基准位（比例坐标）+ 漂移幅度/速度/相位 + 视差深度
+            var orbs = [
+                { x: 0.18, y: 0.28, r: 300, a: 0.16, sp: 0.00013, ph: 0.0, depth: 0.35, c: rgb },
+                { x: 0.82, y: 0.22, r: 260, a: 0.12, sp: 0.00010, ph: 2.1, depth: 0.60, c: '23,80,162' },
+                { x: 0.70, y: 0.78, r: 340, a: 0.14, sp: 0.00016, ph: 4.2, depth: 0.45, c: rgb },
+                { x: 0.28, y: 0.82, r: 220, a: 0.10, sp: 0.00008, ph: 1.3, depth: 0.75, c: '6,182,212' }
+            ];
+            // 微粒：缓慢上浮的小光点（加量加亮，保证肉眼可见）
+            var dots = [];
+            for (var i = 0; i < 72; i++) {
+                dots.push({
+                    x: Math.random(), y: Math.random(),
+                    r: 0.8 + Math.random() * 2.2,
+                    vy: 0.008 + Math.random() * 0.02,
+                    a: 0.16 + Math.random() * 0.35,
+                    depth: 0.2 + Math.random() * 0.5
+                });
+            }
+
+            // 鼠标视差（平滑跟随）+ 鼠标光晕目标位
+            var mx = 0, my = 0, cx = 0, cy = 0;
+            var gx = W / 2, gy = H / 2, tgx = W / 2, tgy = H / 2;
+            window.addEventListener('mousemove', function (e) {
+                mx = (e.clientX / W - 0.5) * 2;   // -1 ~ 1
+                my = (e.clientY / H - 0.5) * 2;
+                tgx = e.clientX; tgy = e.clientY;
+            });
+
+            var t0 = performance.now();
+
+            function draw(now) {
+                ctx.clearRect(0, 0, W, H);
+                // 深色渐变底
+                var g = ctx.createLinearGradient(0, 0, 0, H);
+                g.addColorStop(0, '#0d1117');
+                g.addColorStop(1, '#111111');
+                ctx.fillStyle = g;
+                ctx.fillRect(0, 0, W, H);
+
+                ctx.globalCompositeOperation = 'lighter';
+                // 光斑（视差幅度加大，跟随感明显）
+                for (var i = 0; i < orbs.length; i++) {
+                    var o = orbs[i];
+                    var px = o.x * W + Math.sin(now * o.sp + o.ph) * 46 + cx * o.depth * 74;
+                    var py = o.y * H + Math.cos(now * o.sp * 1.3 + o.ph) * 34 + cy * o.depth * 58;
+                    var rg = ctx.createRadialGradient(px, py, 0, px, py, o.r);
+                    rg.addColorStop(0, 'rgba(' + o.c + ',' + o.a + ')');
+                    rg.addColorStop(1, 'rgba(' + o.c + ',0)');
+                    ctx.fillStyle = rg;
+                    ctx.beginPath();
+                    ctx.arc(px, py, o.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                // 微粒
+                for (var j = 0; j < dots.length; j++) {
+                    var d = dots[j];
+                    var dy = (d.y - now * 0.000012 * d.vy * 60) % 1; if (dy < 0) dy += 1;
+                    var dx = d.x * W + cx * d.depth * 26;
+                    var dyy = dy * H + cy * d.depth * 20;
+                    ctx.fillStyle = 'rgba(' + rgb + ',' + d.a + ')';
+                    ctx.beginPath();
+                    ctx.arc(dx, dyy, d.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                // 鼠标跟随光晕：直接平滑吸附到鼠标位置
+                var cg = ctx.createRadialGradient(gx, gy, 0, gx, gy, 190);
+                cg.addColorStop(0, 'rgba(' + rgb + ',0.13)');
+                cg.addColorStop(1, 'rgba(' + rgb + ',0)');
+                ctx.fillStyle = cg;
+                ctx.beginPath();
+                ctx.arc(gx, gy, 190, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalCompositeOperation = 'source-over';
+            }
+
+            var rafId = 0;
+            function frame(now) {
+                cx += (mx - cx) * 0.08;
+                cy += (my - cy) * 0.08;
+                gx += (tgx - gx) * 0.09;
+                gy += (tgy - gy) * 0.09;
+                draw(now);
+                rafId = requestAnimationFrame(frame);
+            }
+
+            if (reduceMotion) {
+                draw(t0); // 静态单帧
+            } else {
+                rafId = requestAnimationFrame(frame);
+                document.addEventListener('visibilitychange', function () {
+                    if (!document.hidden) {
+                        // 防双重循环：先取消再重启
+                        if (rafId) cancelAnimationFrame(rafId);
+                        rafId = requestAnimationFrame(frame);
+                    }
+                });
+            }
+        })();
+    </script>
+</body>
+</html>
+{{ end }}

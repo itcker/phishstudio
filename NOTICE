@@ -1,0 +1,53 @@
+PhishStudio（企业钓鱼演练平台）
+Copyright (c) 2026 itcker
+
+本软件是基于 Gophish 的衍生作品（derivative work）。
+
+本项目整体以 GNU Affero General Public License v3.0 发布（全文见 LICENSE），
+并采用 AGPL-3.0 + 商业授权 双许可：
+  - 其中基于 Gophish 的原有部分（Copyright (c) 2013-2020 Jordan Wright）按 MIT 许可保留，
+    声明见 LICENSE-MIT。
+  - 闭源商业使用（包括以网络服务形式对外提供而不愿公开修改源码）需另行获取商业授权，
+    可通过公众号「数字羲和」后台留言联系。
+  - 内部使用、修改或个人学习，按 AGPL-3.0 使用即可。
+
+====================================================================
+上游项目
+====================================================================
+
+Gophish
+  https://github.com/gophish/gophish
+  Copyright (c) 2013-2020 Jordan Wright
+  License: MIT License（全文见 LICENSE-MIT）
+
+====================================================================
+本项目
+====================================================================
+
+  PhishStudio（企业钓鱼演练平台）
+  Copyright (c) 2026 itcker
+  License: GNU Affero General Public License v3.0（全文见 LICENSE）
+  商业授权：可联系维护者获取（公众号「数字羲和」后台留言）
+
+  本项目与 Gophish 官方无从属关系，未获 Gophish 官方认可或背书。
+
+====================================================================
+第三方数据 / 组件（可选）
+====================================================================
+
+GeoIP / GeoLite2 数据（static/db/geolite2-*.mmdb）
+  Provider: MaxMind, Inc. — https://www.maxmind.com
+  License: Creative Commons Attribution-ShareAlike 4.0 International
+           (CC BY-SA 4.0)
+  说明: 仓库不随附该数据文件，需通过 scripts/download-geolite2.sh 自行下载；
+        如再分发该数据，须遵守 CC BY-SA 4.0 的署名与相同方式共享要求。
+
+====================================================================
+商标与署名
+====================================================================
+
+- 再分发本软件或衍生作品时，请保留 LICENSE、LICENSE-MIT、NOTICE 中的版权声明与
+  上游项目来源链接，不得删除或篡改版权信息。
+- 不得使用本项目名称、Logo 或配置中的品牌标识暗示官方授权、认可或
+  合作，除非事先获得权利人书面许可。
+- 如修改后以其他名称发布，请明确说明其基于 Gophish 与本项目。

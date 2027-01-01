@@ -1,0 +1,30 @@
+{
+  "name": "phish-platform",
+  "version": "1.0.0",
+  "repository": {
+    "type": "git",
+    "url": ""
+  },
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": ""
+  },
+  "homepage": "",
+  "scripts": {
+    "build": "gulp build",
+    "assets": "gulp build"
+  },
+  "devDependencies": {
+    "gulp": "^4.0.0",
+    "gulp-clean-css": "^4.0.0",
+    "gulp-cli": "^2.2.0",
+    "gulp-concat": "^2.6.1",
+    "gulp-rename": "^1.4.0",
+    "gulp-uglify-es": "^3.0.0"
+  },
+  "dependencies": {
+    "zxcvbn": "^4.4.2"
+  },
+  "description": "PhishStudio - PhishStudio（基于 gophish 二次开发）"
+}

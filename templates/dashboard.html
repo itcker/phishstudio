@@ -1,0 +1,1099 @@
+{{define "body"}}
+<div class="col-sm-9 col-sm-offset-3 col-md-10 col-md-offset-2 main dashboard-main">
+
+    <div id="loading">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin fa-3x"></i>
+            <p>加载中...</p>
+        </div>
+    </div>
+
+    {{template "flashes" .Flashes}}
+
+    <div id="emptyMessage" style="display:none;">
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="far fa-folder-open"></i>
+            </div>
+            <h3>暂无活动数据</h3>
+            <p>创建您的第一个钓鱼活动开始演练</p>
+            <a href="/campaigns" class="btn btn-primary">
+                <i class="fas fa-plus"></i> 创建活动
+            </a>
+        </div>
+    </div>
+
+    <div id="dashboard" style="display:none;">
+        <!-- 核心指标卡片 -->
+        <div class="sa-stats">
+            <div class="sa-stat-card sa-stat-total">
+                <div class="sa-stat-icon"><i class="fas fa-crosshairs"></i></div>
+                <div class="sa-stat-info">
+                    <span class="sa-stat-value" id="stat-total">0</span>
+                    <span class="sa-stat-label">总目标数</span>
+                </div>
+                <div class="sa-stat-bar" style="background: var(--brand-primary);"></div>
+            </div>
+            <div class="sa-stat-card sa-stat-sent">
+                <div class="sa-stat-icon"><i class="fas fa-paper-plane"></i></div>
+                <div class="sa-stat-info">
+                    <span class="sa-stat-value" id="stat-sent">0</span>
+                    <span class="sa-stat-label">已发送</span>
+                </div>
+                <div class="sa-stat-bar" style="background: #4CAF50;"></div>
+            </div>
+            <div class="sa-stat-card sa-stat-opened">
+                <div class="sa-stat-icon"><i class="fas fa-envelope-open"></i></div>
+                <div class="sa-stat-info">
+                    <span class="sa-stat-value" id="stat-opened">0</span>
+                    <span class="sa-stat-label">已打开</span>
+                </div>
+                <div class="sa-stat-bar" style="background: #FFB300;"></div>
+            </div>
+            <div class="sa-stat-card sa-stat-clicked">
+                <div class="sa-stat-icon"><i class="fas fa-mouse-pointer"></i></div>
+                <div class="sa-stat-info">
+                    <span class="sa-stat-value" id="stat-clicked">0</span>
+                    <span class="sa-stat-label">已点击</span>
+                </div>
+                <div class="sa-stat-bar" style="background: #FA541C;"></div>
+            </div>
+            <div class="sa-stat-card sa-stat-submitted">
+                <div class="sa-stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                <div class="sa-stat-info">
+                    <span class="sa-stat-value" id="stat-submitted">0</span>
+                    <span class="sa-stat-label">已提交凭据</span>
+                </div>
+                <div class="sa-stat-bar" style="background: #E53935;"></div>
+            </div>
+            <div class="sa-stat-card sa-stat-reported">
+                <div class="sa-stat-icon"><i class="fas fa-bullhorn"></i></div>
+                <div class="sa-stat-info">
+                    <span class="sa-stat-value" id="stat-reported">0</span>
+                    <span class="sa-stat-label">已举报</span>
+                </div>
+                <div class="sa-stat-bar" style="background: #06B6D4;"></div>
+            </div>
+        </div>
+
+        <!-- 服务器状态：紧凑横条（CPU/内存/磁盘 + 进程信息一行带过） -->
+        <div class="sa-sys-bar">
+            <div class="sa-sys-cell">
+                <span class="sa-sys-name"><i class="fas fa-microchip"></i> CPU</span>
+                <div class="sa-sys-track"><div class="sa-sys-fill" id="ring-cpu"></div></div>
+                <span class="sa-sys-val" id="sys-cpu-value">--</span>
+            </div>
+            <div class="sa-sys-cell">
+                <span class="sa-sys-name"><i class="fas fa-memory"></i> 内存</span>
+                <div class="sa-sys-track"><div class="sa-sys-fill" id="ring-mem"></div></div>
+                <span class="sa-sys-val" id="sys-mem-value">--</span>
+                <span class="sa-sys-sub" id="sys-mem-sub"></span>
+            </div>
+            <div class="sa-sys-cell">
+                <span class="sa-sys-name"><i class="fas fa-hdd"></i> 磁盘</span>
+                <div class="sa-sys-track"><div class="sa-sys-fill" id="ring-disk"></div></div>
+                <span class="sa-sys-val" id="sys-disk-value">--</span>
+                <span class="sa-sys-sub" id="sys-disk-sub"></span>
+            </div>
+            <div class="sa-sys-cell sa-sys-meta" id="sys-cpu-sub">等待数据...</div>
+            <div class="sa-sys-cell sa-sys-activity">
+                <span class="sa-sys-name"><i class="fas fa-stream"></i> 最新动态</span>
+                <div class="sa-activity-marquee"><div class="sa-activity-track" id="activity-scroll">等待数据...</div></div>
+            </div>
+        </div>
+
+        <!-- 第二排：演练趋势（凭据分析/成功率 tab）+ 最新动态 -->
+        <div class="sa-system-row">
+            <div class="sa-panel sa-flex-panel" style="height:360px;">
+                <div class="sa-panel-header">
+                    <div class="sa-panel-tt">
+                        <span class="sa-panel-title"><i class="fas fa-chart-area"></i> 演练趋势</span>
+                        <span class="sa-panel-sub" id="trendSub">{{if .ModifySystem}}捕获凭据的强度分布与风险概况{{else}}各活动点击成功率走势{{end}}</span>
+                    </div>
+                    <div class="sa-tab-group">
+                        {{if .ModifySystem}}<button type="button" class="sa-tab active" id="tabCred">凭据分析</button>{{end}}
+                        <button type="button" class="sa-tab {{if not .ModifySystem}}active{{end}}" id="tabTrend">成功率趋势</button>
+                    </div>
+                </div>
+                <div class="sa-panel-body sa-trend-stack" style="flex:1; min-height:0;">
+                    {{if .ModifySystem}}
+                    <!-- 凭据分析：密码强度/风险模式聚合（无明文），明细见凭据报表 -->
+                    <div id="cred_panel" class="sa-trend-layer" style="display:flex; height:100%; min-height:260px; flex-direction:column; gap:10px;">
+                        <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap; flex-shrink:0;">
+                            <div style="text-align:center; min-width:86px;">
+                                <div id="cred-weak-pct" style="font-size:24px; font-weight:700; color:#E53935;">--</div>
+                                <div style="font-size:11.5px; color:var(--text-muted);">弱口令占比</div>
+                            </div>
+                            <div style="text-align:center; min-width:86px;">
+                                <div id="cred-total" style="font-size:24px; font-weight:700; color:var(--text-primary);">--</div>
+                                <div style="font-size:11.5px; color:var(--text-muted);">提交凭据</div>
+                            </div>
+                            <div style="text-align:center; min-width:86px;">
+                                <div id="cred-reuse" style="font-size:24px; font-weight:700; color:#FFB300;">--</div>
+                                <div style="font-size:11.5px; color:var(--text-muted);">共用密码组</div>
+                            </div>
+                            <a href="/credentials" class="btn btn-default btn-sm" style="margin-left:auto;">
+                                <i class="fas fa-key"></i> 查看完整凭据报表
+                            </a>
+                        </div>
+                        <div style="flex:1; min-height:0; display:flex; gap:10px;">
+                            <div style="flex:0.72; min-width:0; display:flex; flex-direction:column;">
+                                <div style="font-size:12px; font-weight:700; color:var(--text-secondary); margin:2px 0 2px 4px; text-align:center;">强度分布</div>
+                                <div style="flex:1; min-height:0; display:flex; align-items:center; justify-content:center;">
+                                    <div id="cred_chart" style="flex:1; min-height:140px;"></div>
+                                </div>
+                            </div>
+                            <div style="flex:1; min-width:0; display:flex; flex-direction:column;">
+                                <div style="font-size:12px; font-weight:700; color:var(--text-secondary); margin:2px 0 2px 4px; text-align:center;">最近捕获</div>
+                                <div id="cred_feed" style="flex:1; overflow:hidden; position:relative; display:flex; flex-direction:column; justify-content:center;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    {{end}}
+                    <div id="overview_chart" class="sa-trend-layer" style="height:100%; min-height:260px; {{if .ModifySystem}}display:none;{{end}}"></div>
+                </div>
+            </div>
+            <div class="sa-panel sa-flex-panel" style="height:360px; min-height:0;">
+                <div class="sa-panel-header">
+                    <div class="sa-panel-tt">
+                        <span class="sa-panel-title"><i class="fas fa-desktop"></i> 终端分析</span>
+                    </div>
+                    <div class="sa-tab-group">
+                        <button type="button" class="sa-tab active" id="tabTerm">系统占比</button>
+                        <button type="button" class="sa-tab" id="tabBr">浏览器占比</button>
+                    </div>
+                </div>
+                <div class="sa-panel-body sa-side-stack" style="flex:1; min-height:0; padding:0;">
+                    <div id="term_wrap" class="sa-side-layer">
+                        <div id="terminal_chart" style="flex:1; min-height:150px;"></div>
+                        <div class="sa-term-foot">
+                            <span>中招 <b id="term-total">0</b> 人</span>
+                            <span>提交凭据 <b id="term-submitted">0</b></span>
+                            <span>已排除机器人 <b id="term-bots">0</b></span>
+                        </div>
+                    </div>
+                    <div id="br_wrap" class="sa-side-layer off">
+                        <div id="browser_chart" style="flex:1; min-height:150px;"></div>
+                        <div class="sa-term-foot">
+                            <span>覆盖 <b id="br-kinds">0</b> 类浏览器</span>
+                            <span>微信/QQ 等内置 <b id="br-shell">0</b> 人</span>
+                            <span>未识别 <b id="br-unknown">0</b> 人</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 最近活动表格 -->
+        <div class="sa-panel" id="campaignPanel">
+            <div class="sa-panel-header">
+                <span class="sa-panel-title"><i class="fas fa-list-alt"></i> 最近演练活动</span>
+                <div style="display:flex;gap:10px;align-items:center;">
+                    <a href="/campaigns" class="sa-panel-link">查看全部 <i class="fas fa-arrow-right"></i></a>
+                </div>
+            </div>
+            <div class="sa-panel-body" style="padding:0;">
+                <table id="campaignTable" class="table table-modern">
+                    <thead>
+                        <tr>
+                            <th>活动名称</th>
+                            <th>创建时间</th>
+                            <th><i class="fas fa-paper-plane" title="已发送"></i></th>
+                            <th><i class="fas fa-envelope-open" title="已打开"></i></th>
+                            <th><i class="fas fa-mouse-pointer" title="已点击"></i></th>
+                            <th><i class="fas fa-exclamation-circle" title="已提交"></i></th>
+                            <th><i class="fas fa-bullhorn" title="已报告"></i></th>
+                            <th>状态</th>
+                            <th class="no-sort"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* ========== 态势感知大屏样式 ========== */
+.dashboard-main {
+    padding: 16px 24px !important;
+    max-width: 1600px;
+}
+
+/* 顶部标题栏 */
+.sa-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 16px 24px;
+    background: linear-gradient(135deg, rgba(250,84,28,0.08) 0%, rgba(0,212,170,0.05) 100%);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+}
+.sa-header-left {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+}
+.sa-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+}
+.sa-title i {
+    color: var(--brand-primary);
+    margin-right: 8px;
+}
+.sa-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+.sa-header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+.sa-time {
+    font-size: 14px;
+    color: var(--text-secondary);
+    font-family: var(--font-family-mono);
+}
+.sa-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #4CAF50;
+}
+.sa-status-dot {
+    width: 8px;
+    height: 8px;
+    background: #4CAF50;
+    border-radius: 50%;
+    animation: sa-pulse 2s infinite;
+}
+@keyframes sa-pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(76,175,80,0.4); }
+    50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(76,175,80,0); }
+}
+
+/* 统计卡片 */
+.sa-stats {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    margin-bottom: 10px;
+}
+@media (max-width: 1400px) {
+    .sa-stats { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 768px) {
+    .sa-stats { grid-template-columns: repeat(2, 1fr); }
+}
+.sa-stat-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    overflow: hidden;
+    transition: all var(--transition-fast);
+}
+.sa-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--card-shadow);
+}
+.sa-stat-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+    box-shadow: 0 0 18px rgba(var(--glow-rgb), 0.28);
+}
+.sa-stat-total .sa-stat-icon { background: rgba(250,84,28,0.12); color: #FA541C; }
+.sa-stat-sent .sa-stat-icon { background: rgba(76,175,80,0.12); color: #4CAF50; }
+.sa-stat-opened .sa-stat-icon { background: rgba(255,179,0,0.12); color: #FFB300; }
+.sa-stat-clicked .sa-stat-icon { background: rgba(250,84,28,0.12); color: #FA541C; }
+.sa-stat-submitted .sa-stat-icon { background: rgba(229,57,53,0.12); color: #E53935; }
+.sa-stat-reported .sa-stat-icon { background: rgba(6,182,212,0.12); color: #06B6D4; }
+.sa-stat-info {
+    display: flex;
+    flex-direction: column;
+}
+.sa-stat-value {
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text-primary);
+    font-family: var(--font-family-mono);
+}
+/* 统计卡语义色光晕与发光数字：--glow-rgb 每卡不同（与底部彩条同色系） */
+.sa-stat-card { --glow-rgb: var(--brand-primary-rgb); }
+.sa-stat-sent { --glow-rgb: 76, 175, 80; }
+.sa-stat-opened { --glow-rgb: 255, 179, 0; }
+.sa-stat-clicked { --glow-rgb: 250, 84, 28; }
+.sa-stat-submitted { --glow-rgb: 229, 57, 53; }
+.sa-stat-reported { --glow-rgb: 6, 182, 212; }
+.sa-stat-card::after {
+    content: "";
+    position: absolute;
+    right: -28px;
+    top: -28px;
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(var(--glow-rgb), 0.38), transparent 70%);
+    filter: blur(20px);
+    pointer-events: none;
+}
+.sa-stat-value {
+    text-shadow: 0 0 18px rgba(var(--glow-rgb), 0.40);
+}
+.sa-stat-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+.sa-stat-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 0 0 10px 10px;
+}
+
+/* 凭据捕获滚动流（两行式条目：强度徽标+邮箱+时间 / 活动名） */
+.cred-feed-item {
+    padding: 6px 10px; margin-bottom: 6px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-light);
+    border-left: 3px solid var(--feed-color, #00BCD4);
+    border-radius: 7px;
+    animation: cred-feed-in .45s ease;
+}
+@keyframes cred-feed-in {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.cfi-row1 { display: flex; align-items: center; gap: 8px; }
+.cfi-badge {
+    font-size: 10.5px; font-weight: 700; color: #fff;
+    background: var(--feed-color, #00BCD4);
+    border-radius: 4px; padding: 1px 6px; flex-shrink: 0;
+}
+.cfi-mail {
+    font-family: var(--font-family-mono); font-size: 12px;
+    color: var(--text-primary);
+    flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cfi-time { color: var(--text-muted); font-size: 10.5px; flex-shrink: 0; }
+.cfi-camp {
+    font-size: 11px; color: var(--text-muted);
+    margin-top: 2px; padding-left: 2px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 演练趋势 tab（成功率趋势 / 凭据分析） */
+.sa-tab-group { display: flex; gap: 4px; flex-shrink: 0; }
+.sa-tab {
+    border: 1px solid var(--border-color); background: transparent; color: var(--text-muted);
+    font-size: 12px; padding: 3px 10px; border-radius: 14px; cursor: pointer; line-height: 1.5;
+}
+.sa-tab:hover { color: var(--text-primary); }
+.sa-tab.active {
+    background: var(--brand-primary); border-color: var(--brand-primary); color: #fff;
+}
+
+/* 终端分析双图层：两个图都按容器真实宽度渲染，仅切换透明度，
+   避免隐藏容器渲染宽 0 → 切回 reflow 闪动缩放的问题 */
+.sa-side-stack { position: relative; }
+.sa-side-layer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 16px 20px;
+    opacity: 1;
+    transform: translateX(0);
+    transition: opacity .36s ease, transform .36s cubic-bezier(.4, 0, .2, 1),
+                visibility 0s linear 0s;
+    will-change: opacity, transform;
+}
+.sa-side-layer.off {
+    opacity: 0;
+    transform: translateX(-10px);
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .32s ease, transform .32s cubic-bezier(.4, 0, .2, 1),
+                visibility 0s linear .32s;
+}
+
+/* 演练趋势双面板叠层：切换时淡入淡出 + 轻微位移，避免 display 突跳 */
+.sa-trend-stack { position: relative; }
+/* 入场动画：切换 tab 时淡入 + 轻微上浮，避免硬切 */
+.sa-trend-layer.anim-in {
+    animation: saPaneIn .34s cubic-bezier(.25, .8, .35, 1);
+}
+@keyframes saPaneIn {
+    from { opacity: 0; transform: translateY(7px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 图表区域：演练趋势（tab）+ 中招终端分析（tab）两栏 */
+.sa-charts {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+    align-items: stretch;
+}
+.sa-chart-main, .sa-chart-side {
+    display: flex;
+    flex-direction: column;
+}
+@media (max-width: 1400px) {
+    .sa-charts { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+    .sa-charts { grid-template-columns: 1fr; }
+}
+
+/* 面板通用 */
+.sa-panel {
+    position: relative;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    overflow: hidden;
+}
+/* 面板环境光晕：右上角品牌色柔光（overflow:hidden 裁剪在面板内） */
+.sa-panel::after {
+    content: "";
+    position: absolute;
+    right: -32px;
+    top: -32px;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(var(--brand-primary-rgb), 0.28), transparent 70%);
+    filter: blur(22px);
+    pointer-events: none;
+}
+.sa-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border-light);
+    background: transparent;
+}
+.sa-panel-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+.sa-panel-title i {
+    margin-right: 8px;
+    color: var(--brand-primary);
+}
+/* 标题 + 副标题纵向堆叠（占比图面板用） */
+.sa-panel-tt {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.sa-panel-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+/* 灰色胶囊徽标（参考图右上角样式） */
+.sa-pill {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: var(--bg-secondary);
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+.sa-panel-badge {
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(76,175,80,0.15);
+    color: #4CAF50;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    animation: sa-pulse 2s infinite;
+}
+.sa-panel-link {
+    font-size: 13px;
+    color: var(--brand-primary);
+    text-decoration: none;
+}
+.sa-panel-link:hover {
+    text-decoration: underline;
+}
+.sa-panel-body {
+    padding: 16px 20px;
+}
+/* 面板内容自适应撑满（等高对齐） */
+.sa-flex-panel {
+    display: flex;
+    flex-direction: column;
+}
+.sa-flex-panel .sa-panel-body {
+    flex: 1;
+    min-height: 0;
+}
+
+/* ========== 攻击链路可视化 ========== */
+.sa-attack-chain {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 20px 0 30px;
+}
+.ac-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+.ac-node {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.ac-node-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid;
+    opacity: 0.3;
+    animation: ac-ring-spin 3s linear infinite;
+}
+@keyframes ac-ring-spin {
+    0% { transform: rotate(0deg); border-style: dashed; }
+    100% { transform: rotate(360deg); border-style: dashed; }
+}
+.ac-node-inner {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: #fff;
+    position: relative;
+    z-index: 1;
+}
+.ac-node-pulse {
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    opacity: 0;
+    animation: ac-pulse 2s ease-out infinite;
+}
+@keyframes ac-pulse {
+    0% { transform: scale(0.8); opacity: 0.6; }
+    100% { transform: scale(1.4); opacity: 0; }
+}
+.ac-node-sent .ac-node-ring { border-color: #4CAF50; }
+.ac-node-sent .ac-node-inner { background: linear-gradient(135deg, #4CAF50, #059669); }
+.ac-node-sent .ac-node-pulse { border: 2px solid #4CAF50; }
+.ac-node-opened .ac-node-ring { border-color: #FFB300; }
+.ac-node-opened .ac-node-inner { background: linear-gradient(135deg, #FFB300, #D97706); }
+.ac-node-opened .ac-node-pulse { border: 2px solid #FFB300; }
+.ac-node-clicked .ac-node-ring { border-color: #FA541C; }
+.ac-node-clicked .ac-node-inner { background: linear-gradient(135deg, #FA541C, #D4380D); }
+.ac-node-clicked .ac-node-pulse { border: 2px solid #FA541C; }
+.ac-node-submitted .ac-node-ring { border-color: #E53935; }
+.ac-node-submitted .ac-node-inner { background: linear-gradient(135deg, #E53935, #DC2626); }
+.ac-node-submitted .ac-node-pulse { border: 2px solid #E53935; animation-duration: 1.5s; }
+.ac-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+.ac-count {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-family: var(--font-family-mono);
+}
+.ac-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+.ac-rate {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-family: var(--font-family-mono);
+}
+/* 连接线 */
+.ac-connector {
+    flex: 1;
+    min-width: 40px;
+    height: 3px;
+    position: relative;
+    margin: 0 4px;
+    margin-bottom: 40px;
+}
+.ac-flow-line {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--border-color), var(--brand-primary), var(--border-color));
+    border-radius: 2px;
+    opacity: 0.4;
+}
+.ac-flow-particle {
+    position: absolute;
+    top: -3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--brand-primary);
+    box-shadow: 0 0 8px var(--brand-primary), 0 0 16px rgba(250,84,28,0.3);
+    animation: ac-flow 2s ease-in-out infinite;
+}
+@keyframes ac-flow {
+    0% { left: 0%; opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { left: 100%; opacity: 0; }
+}
+/* 威胁指数条 */
+.ac-threat-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-color);
+}
+.ac-threat-label {
+    font-size: 13px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    font-weight: 600;
+}
+.ac-threat-label i {
+    color: var(--brand-primary);
+    margin-right: 6px;
+}
+.ac-threat-meter {
+    flex: 1;
+    height: 10px;
+    background: var(--bg-tertiary);
+    border-radius: 5px;
+    overflow: hidden;
+    position: relative;
+}
+.ac-threat-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 1.5s ease-out;
+    position: relative;
+    overflow: hidden;
+}
+.ac-threat-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    animation: ac-shimmer 2s infinite;
+}
+@keyframes ac-shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+.ac-threat-value {
+    font-size: 20px;
+    font-weight: 700;
+    font-family: var(--font-family-mono);
+    min-width: 50px;
+    text-align: right;
+}
+/* 安全意识指标 */
+.ac-awareness {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+.ac-awareness-ring {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 6px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+.ac-awareness-ring::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 6px solid transparent;
+    border-top-color: #06B6D4;
+    border-right-color: #06B6D4;
+    transition: transform 1s ease-out;
+}
+.ac-awareness-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: #06B6D4;
+    font-family: var(--font-family-mono);
+}
+.ac-awareness-label {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+.ac-awareness-stats {
+    display: flex;
+    gap: 24px;
+}
+.ac-awareness-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.ac-awareness-num {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-family: var(--font-family-mono);
+}
+.ac-awareness-text {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+/* 中招终端/浏览器占比面板脚注 */
+.sa-term-foot {
+    display: flex;
+    justify-content: space-around;
+    padding: 8px 4px 2px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    border-top: 1px solid var(--border-light);
+}
+.sa-term-foot b {
+    color: var(--text-primary);
+}
+.chart-empty-hint {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+/* ========== 服务器状态横条 + 第二排（风险榜/最新动态） ========== */
+/* 服务器状态：全宽紧凑横条（半透明小框，与其他面板同材质，高度压缩） */
+.sa-sys-bar {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 6px 14px;
+    margin-bottom: 8px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+}
+.sa-sys-cell {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex: 1 1 200px;
+}
+.sa-sys-cell.sa-sys-meta {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+/* 最新动态：挤进 CPU/内存那一行的右侧，单行跑马灯 */
+.sa-sys-cell.sa-sys-activity {
+    flex: 1 1 320px;
+    min-width: 0;
+    gap: 8px;
+    border-left: 1px solid var(--border-color);
+    padding-left: 14px;
+}
+.sa-activity-marquee {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    position: relative;
+    height: 18px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+}
+.sa-activity-track {
+    display: inline-block;
+    white-space: nowrap;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--text-secondary);
+    padding-left: 100%;
+    will-change: transform;
+    animation: sa-marquee 42s linear infinite;
+}
+.sa-activity-marquee:hover .sa-activity-track { animation-play-state: paused; }
+@keyframes sa-marquee {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-100%); }
+}
+.sa-sys-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.sa-sys-name i {
+    color: var(--brand-primary);
+    margin-right: 3px;
+}
+.sa-sys-track {
+    flex: 1;
+    height: 4px;
+    min-width: 56px;
+    border-radius: 2px;
+    background: var(--bg-tertiary);
+    overflow: hidden;
+}
+.sa-sys-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 2px;
+    background: var(--brand-primary);
+    transition: width 0.6s ease, background 0.3s ease;
+}
+.sa-sys-val {
+    font-size: 12px;
+    font-weight: 700;
+    font-family: var(--font-family-mono);
+    color: var(--text-primary);
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-width: 40px;
+    text-align: right;
+}
+.sa-sys-sub {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+}
+.sa-system-row {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+@media (max-width: 1200px) {
+    .sa-system-row { grid-template-columns: 1fr; }
+}
+.sa-activity-panel .sa-panel-body {
+    padding: 10px 16px;
+}
+.sa-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 4px 0 0;
+    max-height: 285px;
+    overflow-y: auto;
+}
+.sa-tl-item {
+    position: relative;
+    padding: 0 0 12px 20px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+.sa-tl-item:last-child {
+    padding-bottom: 4px;
+}
+.sa-tl-item::before {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--level-color, #8C8C8C);
+    flex-shrink: 0;
+}
+.sa-tl-item:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 6.5px;
+    top: 16px;
+    bottom: 0;
+    width: 1px;
+    background: var(--border-color);
+}
+.sa-tl-time {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-family-mono);
+    margin-right: 8px;
+    white-space: nowrap;
+}
+/* 无活动数据时仅显示系统区块，隐藏演练统计 */
+#dashboard.dashboard-empty .sa-stats,
+#dashboard.dashboard-empty .sa-charts,
+#dashboard.dashboard-empty #riskRankPanel,
+#dashboard.dashboard-empty #campaignPanel {
+    display: none !important;
+}
+
+/* ========== 活动风险榜 ========== */
+.table-risk-rank {
+    margin-bottom: 6px;
+}
+.table-risk-rank th {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border-color) !important;
+    padding: 10px 10px;
+}
+.table-risk-rank td {
+    padding: 12px 10px;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 13px;
+}
+.table-risk-rank tr:last-child td {
+    border-bottom: none;
+}
+.table-risk-rank tbody tr {
+    cursor: pointer;
+    transition: background var(--transition-fast);
+}
+.table-risk-rank tbody tr:hover {
+    background: var(--table-row-hover);
+}
+.sa-rank-medal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: var(--font-family-mono);
+}
+.sa-rank-gold { background: rgba(255,179,0,0.15); }
+.sa-rank-silver { background: rgba(148,163,184,0.18); color: #94a3b8; }
+.sa-rank-bronze { background: rgba(205,127,50,0.15); color: #cd7f32; }
+.sa-rank-plain { background: var(--bg-tertiary); color: var(--text-muted); font-size: 13px; }
+.sa-rank-name {
+    font-weight: 600;
+    color: var(--text-primary);
+    max-width: 340px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sa-rank-rate {
+    font-family: var(--font-family-mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: #FA541C;
+}
+.sa-rank-bar-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+.sa-rank-cred {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.sa-rank-cred-num {
+    font-family: var(--font-family-mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: #E53935;
+    min-width: 26px;
+}
+.sa-rank-cred-track {
+    flex: 1;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--bg-tertiary);
+    overflow: hidden;
+}
+.sa-rank-cred-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #FA541C, #E53935);
+    transition: width 0.8s ease-out;
+}
+.sa-rank-status {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    white-space: nowrap;
+}
+.sa-rank-status.in-progress {
+    background: rgba(76,175,80,0.14);
+    color: #4CAF50;
+}
+.sa-rank-status.completed {
+    background: var(--bg-tertiary);
+    color: var(--text-muted);
+}
+.sa-rank-status.draft {
+    background: rgba(158,158,158,0.14);
+    color: var(--text-secondary, #9E9E9E);
+}
+</style>
+{{end}}
+
+{{define "scripts"}}
+<script src="/js/dist/app/dashboard.min.js?v=20261126"></script>
+{{end}}

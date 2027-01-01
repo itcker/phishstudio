@@ -1,0 +1,142 @@
+{{define "body"}}
+<div class="col-sm-9 col-sm-offset-3 col-md-10 col-md-offset-2 main">
+    <div id="loading">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin fa-3x"></i>
+            <p>加载中...</p>
+        </div>
+    </div>
+    <div style="display:none;" id="campaignResults">
+        <div class="row">
+            <h1 class="page-header" id="page-title">
+                <i class="fas fa-bar-chart"></i> 活动结果 - campaign.name
+            </h1>
+        </div>
+        <div class="row list-toolbar">
+            <a href="/campaigns" class="btn btn-default">
+                <i class="far fa-circle-left fa-lg"></i> 返回
+            </a>
+            <button type="button" class="btn btn-default" id="retestBtn"
+                title="与同批目标的上一场演练对比：改善率验证培训成效">
+                <i class="fas fa-code-compare"></i> 复测对比
+            </button>
+            <div class="btn-group">
+                <button type="button" id="exportButton" class="btn btn-primary dropdown-toggle" data-toggle="dropdown"
+                    aria-haspopup="true" aria-expanded="true">
+                    <i class="far fa-file-excel"></i> 导出 CSV
+                    <i class="fas fa-caret-down"></i>
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="exportButton">
+                    <li>
+                        <a href="#" onclick="exportAsCSV('results')">结果数据</a>
+                    </li>
+                    <li>
+                        <a href="#" onclick="exportAsCSV('events')">原始事件</a>
+                    </li>
+                </ul>
+            </div>
+            <button id="complete_button" type="button" class="btn btn-blue" data-toggle="tooltip" onclick="completeCampaign()">
+                <i class="fas fa-flag-checkered"></i> 完成
+            </button>
+            <button type="button" class="btn btn-danger" data-toggle="tooltip" onclick="deleteCampaign()">
+                <i class="far fa-trash-can fa-lg"></i> 删除
+            </button>
+            <button id="refresh_btn" type="button" class="btn btn-blue" data-toggle="tooltip" onclick="refresh()">
+                <i class="fas fa-arrows-rotate fa-lg"></i> 刷新
+            </button>
+            <button type="button" class="btn btn-purple" onclick="aiAnalyzeCampaign()"><i class="fas fa-wand-magic-sparkles"></i> AI 智能分析</button>
+            <button type="button" class="btn btn-success" onclick="exportReport()">
+                <i class="fas fa-file-text"></i> 导出报告
+            </button>
+            <button type="button" class="btn btn-blue" onclick="sendTraining()" data-toggle="tooltip"
+                title="向中招（已点击/已提交）人员发送培训提醒邮件，人工确认后才会发送">
+                <i class="fas fa-graduation-cap"></i> 派发培训
+            </button>
+            <span id="refresh_message">
+                <i class="fas fa-spin fa-spinner"></i> 刷新中
+            </span>
+        </div>
+        <div class="mb-4"></div>
+        <div id="imapWarnBanner" class="alert alert-warning" style="display:none; margin-bottom:12px;">
+            <i class="fas fa-triangle-exclamation"></i>
+            尚未配置 IMAP 监控（账户设置 → 报告设置）：退信（NDR）无法自动统计，送达率可能虚高。
+        </div>
+        <div id="deliveryPanel" class="panel panel-default" style="display:none; margin-bottom:12px;">
+            <div class="panel-body" style="padding:12px 16px; display:flex; gap:24px; align-items:center; flex-wrap:wrap;">
+                <span style="font-weight:600; color:var(--text-secondary);"><i class="fas fa-truck-fast" style="margin-right:6px; color:var(--brand-primary);"></i>送达情况</span>
+                <span>已发送 <b id="dlv-sent">0</b></span>
+                <span>退信 <b id="dlv-bounced" style="color:#E53935;">0</b></span>
+                <span>发送失败 <b id="dlv-error" style="color:#8C8C8C;">0</b></span>
+                <span>送达率 <b id="dlv-rate" style="color:#4CAF50;">--</b></span>
+                <span id="dlv-note" style="color:var(--text-muted); font-size:12px;">送达率 =（已发送 - 退信）/ 已发送，不含对方静默丢弃的邮件</span>
+            </div>
+        </div>
+        <div id="trainingPanel" class="panel panel-default" style="display:none; margin-bottom:12px;">
+            <div class="panel-body" style="padding:12px 16px; display:flex; gap:24px; align-items:center; flex-wrap:wrap;">
+                <span style="font-weight:600; color:var(--text-secondary);"><i class="fas fa-graduation-cap" style="margin-right:6px; color:var(--brand-primary);"></i>培训情况</span>
+                <span>中招 <b id="trg-victims">0</b></span>
+                <span>已派训 <b id="trg-sent" style="color:#1890FF;">0</b></span>
+                <span>已查看 <b id="trg-viewed" style="color:#FFB300;">0</b></span>
+                <span>已完成 <b id="trg-done" style="color:#52C41A;">0</b></span>
+                <span id="trg-note" style="color:var(--text-muted); font-size:12px;">中招口径 = 已点击或已提交；尚未派训时可点击上方「派发培训」</span>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                <div id="aiReportPanel" class="panel panel-default" style="display:none;">
+                    <div class="panel-heading">
+                        <h3 class="panel-title"><i class="fas fa-wand-magic-sparkles"></i> AI 智能分析报告</h3>
+                    </div>
+                    <div class="panel-body" id="aiReportContent">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                <div class="row">
+                    <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                        <div id="timeline_chart"></div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div style="height:200px;" class="col-lg-1 col-md-1"></div>
+                    <div id="sent_chart" style="height:200px;" class="col-lg-2 col-md-2"></div>
+                    <div id="opened_chart" style="height:200px;" class="col-lg-2 col-md-2"></div>
+                    <div id="clicked_chart" style="height:200px;" class="col-lg-2 col-md-2"></div>
+                    <div id="submitted_data_chart" style="height:200px;" class="col-lg-2 col-md-2"></div>
+                    <div id="reported_chart" style="height:200px;" class="col-lg-2 col-md-2"></div>
+                    <div style="height:200px;" class="col-lg-1 col-md-1"></div>
+                </div>
+                <p style="font-size:12px;color:var(--text-muted);padding:0 15px;margin-bottom:10px;">
+                    * 统计口径说明："已打开"基于邮件图片加载，可能因安全网关/沙箱预取而虚高、因客户端屏蔽图片而漏记，仅作参考；考核与风险认定请以"已点击 / 已提交"为准。
+                    时间线中的"已渲染确认"表示钓鱼页面在真实浏览器中完成渲染（仅抓取 HTML 的沙箱不会产生此事件）；标注"疑似沙箱/机器人"的事件建议人工复核后再计入结果。
+                </p>
+            </div>
+        </div>
+        <div class="row">
+            <h3 style="margin-bottom:12px; font-size:16px; font-weight:600; color:var(--text-secondary);"><i class="fas fa-list" style="margin-right:8px; color:var(--brand-primary);"></i>详情</h3>
+            <table id="resultsTable" class="table table-modern">
+                <thead>
+                    <tr>
+                        <th>结果 ID</th>
+                        <th class="no-sort"></th>
+                        <th>姓氏</th>
+                        <th>名字</th>
+                        <th>邮箱</th>
+                        <th>职位</th>
+                        <th>状态</th>
+                        <th class="text-center">已报告</th>
+                        <th class="no-sort" style="display:none;">计划发送时间</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div id="flashes" class="row"></div>
+</div>
+{{end}} {{define "scripts"}}
+<script src="/js/dist/app/campaign_results.min.js?v=20261201"></script>
+{{end}}

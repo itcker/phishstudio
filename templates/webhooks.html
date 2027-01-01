@@ -1,0 +1,113 @@
+{{define "body"}}
+<div class="col-sm-9 col-sm-offset-3 col-md-10 col-md-offset-2 main">
+    <div class="row">
+        <h1 class="page-header"><i class="fas fa-sliders" style="color:var(--brand-primary)"></i> 系统管理</h1>
+    </div>
+    <ul class="nav nav-tabs page-tabs">
+        <li><a href="/users"><i class="fas fa-user-circle"></i> 用户管理</a></li>
+        <li><a href="/audit"><i class="fas fa-clipboard-list"></i> 审计日志</a></li>
+        <li><a href="/logs"><i class="fas fa-terminal"></i> 系统日志</a></li>
+        <li class="active"><a href="/webhooks"><i class="fas fa-code"></i> Webhooks</a></li>
+    </ul>
+
+    <div id="flashes" class="row"></div>
+    <div class="row list-toolbar">
+        <button type="button" class="btn btn-primary" id="new_button" data-toggle="modal" data-backdrop="static"
+            data-webhook-id="-1" data-target="#modal">
+            <i class="fas fa-plus"></i> 新建 Webhook</button>
+    </div>
+    <div class="mb-3"></div>
+    <div id="loading">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin fa-3x"></i>
+            <p>加载中...</p>
+        </div>
+    </div>
+    <div id="emptyMessage" style="display:none;">
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="fas fa-code"></i>
+            </div>
+            <h3>暂无 Webhook</h3>
+            <p>创建您的第一个 Webhook 开始接收事件通知</p>
+            <button type="button" class="btn btn-primary" id="new_button" data-toggle="modal" data-backdrop="static"
+                data-webhook-id="-1" data-target="#modal">
+                <i class="fas fa-plus"></i> 新建 Webhook
+            </button>
+        </div>
+    </div>
+    <div class="row">
+        <table id="webhookTable" class="table table-modern" style="display:none;">
+            <thead>
+                <tr>
+                    <th class="no-sort">类型</th>
+                    <th class="no-sort">名称</th>
+                    <th class="no-sort">地址</th>
+                    <th>是否启用</th>
+                    <th class="no-sort"></th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="modal" tabindex="-1" role="dialog" aria-labelledby="modalLabel">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="关闭">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                <h4 class="modal-title" id="webhookModalLabel">新建/编辑 Webhook</h4>
+            </div>
+            <div class="modal-body" id="modal_body">
+                <div class="row" id="modal.flashes"></div>
+                <label class="control-label" for="wh_type">类型：</label>
+                <div class="form-group">
+                    <select class="form-control" id="wh_type">
+                        <option value="generic">通用 Webhook</option>
+                        <option value="dingtalk">钉钉机器人</option>
+                        <option value="wechat">企业微信机器人</option>
+                    </select>
+                </div>
+
+                <label class="control-label" for="title">名称：</label>
+                <div class="form-group">
+                    <input type="text" class="form-control" placeholder="名称" id="name" required autofocus />
+                </div>
+
+                <label class="control-label" for="url">地址：</label>
+                <div class="form-group">
+                    <input type="text" class="form-control" placeholder="https://example.com/webhook" id="url" required />
+                </div>
+
+                <div id="secret-group">
+                    <label class="control-label" for="secret" id="secret-label">密钥：</label>
+                    <div class="form-group">
+                        <input type="text" class="form-control" placeholder="密钥" id="secret" required />
+                    </div>
+                </div>
+
+                <div class="checkbox checkbox-primary">
+                    <input type="checkbox" id="is_active" value="true" />
+                    <label for="is_active">启用 <i class="fas fa-question-circle"
+                            data-toggle="tooltip" data-placement="right"
+                            title="数据仅发送到已启用的 webhook"></i>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">关闭</button>
+                <button type="button" class="btn btn-primary" id="modalSubmit">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+{{end}} {{define "scripts"}}
+<script src="/js/dist/app/webhooks.min.js?v=20260940"></script>
+{{end}}

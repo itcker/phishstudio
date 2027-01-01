@@ -1,0 +1,481 @@
+/*
+ * main.css — Gophish application base styles
+ * Uses CSS custom properties defined in theme.css
+ * Colors, fonts, and spacing reference the design token system
+ */
+
+/* ============================================================
+   SweetAlert2
+   ============================================================ */
+/* 尺寸/配色统一在 theme.css 的 SweetAlert2 Override 块维护。
+   此处曾把基础字号放大到 1.6rem（25.6px），而弹窗库全部件
+   以 em 相对排版，导致框宽膨胀到 819px、标题 48px，与全站
+   紧凑风格（正文 12.5px）严重失调，已移除。 */
+
+/* ============================================================
+   Navigation tabs
+   ============================================================ */
+
+.nav-tabs {
+    cursor: pointer;
+}
+
+/* ============================================================
+   DataTables hidden columns
+   ============================================================ */
+
+.datatable_hidden {
+    display: none;
+}
+
+/* ============================================================
+   Navbar
+   ============================================================ */
+
+.navbar-logo {
+    margin: 4px 0;
+    float: left;
+}
+
+#navbar-login {
+    padding-top: 8px;
+    padding-bottom: 0;
+}
+
+#navbar-dropdown {
+    /* 垂直定位交给 .navbar-nav > li 的 flex 居中，这里只保留右侧留白 */
+    margin-right: 15px;
+}
+
+/* Handle navbar collapse at < 1300px */
+@media (min-width: 768px) and (max-width: 1300px) {
+    .navbar-collapse.collapse {
+        display: none !important;
+    }
+    .navbar-collapse.collapse.in {
+        display: block !important;
+    }
+    .navbar-header .collapse,
+    .navbar-toggle {
+        display: block !important;
+    }
+    .navbar-header {
+        float: none !important;
+    }
+}
+
+@media (max-width: 767px) {
+    .navbar-header {
+        margin-left: 10px !important;
+    }
+}
+
+/* ============================================================
+   Sidebar
+   ============================================================ */
+
+.sidebar {
+    padding-left: 0;
+}
+
+.sidebar a {
+    color: var(--text-primary, #201e1c);
+}
+
+.sidebar a:hover {
+    color: var(--text-primary, #201e1c);
+}
+
+.nav-sidebar > li.active > a:focus,
+.nav-sidebar > li.active > a:hover {
+    background-color: var(--bg-hover, #37485a);
+}
+
+/* ============================================================
+   Footer & typography
+   ============================================================ */
+
+footer > p {
+    color: var(--text-muted, #444);
+    font-family: var(--font-family-base, sans-serif);
+}
+
+.header {
+    margin-top: 10px;
+}
+
+p {
+    font-size: 1.2em;
+}
+
+.form-label {
+    padding-top: 7px;
+}
+
+.remove-row {
+    float: right;
+    cursor: pointer;
+}
+
+/* ============================================================
+   Pagination
+   ============================================================ */
+
+.pagination {
+    margin: 0;
+}
+
+/* ============================================================
+   Modal
+   ============================================================ */
+
+@media (min-width: 992px) {
+    .modal-dialog {
+        width: 700px;
+    }
+}
+
+.dropdown-menu > li > a {
+    cursor: pointer;
+}
+
+/* ============================================================
+   File upload button
+   ============================================================ */
+
+.btn-file {
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-file input[type=file] {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 100%;
+    min-height: 100%;
+    text-align: right;
+    filter: alpha(opacity=0);
+    opacity: 0;
+    outline: none;
+    background: var(--bg-primary, white);
+    cursor: inherit;
+    display: block;
+}
+
+/* ============================================================
+   Status colors (using design tokens)
+   ============================================================ */
+
+.color-success {
+    font-weight: bold;
+    color: var(--status-submitted, #E53935);
+}
+
+.color-sent {
+    font-weight: bold;
+    color: var(--status-sent, #4CAF50);
+}
+
+.color-opened {
+    font-weight: bold;
+    color: var(--status-opened, #FFB300);
+}
+
+.color-clicked {
+    font-weight: bold;
+    color: var(--status-clicked, #FA541C);
+}
+
+.color-reported {
+    font-weight: bold;
+    color: var(--status-reported, #06B6D4);
+}
+
+.label-clicked {
+    background-color: var(--status-clicked, #FA541C) !important;
+}
+
+/* ============================================================
+   CKEditor overrides
+   ============================================================ */
+
+.gophish-editor {
+    font-family: var(--font-family-mono, 'Courier New', Monospace) !important;
+    font-size: small !important;
+}
+
+.cke_chrome {
+    border-top: 0 !important;
+}
+
+.cke_autocomplete_panel {
+    width: 400px !important;
+}
+
+.cke_autocomplete_panel > li {
+    padding: 10px 5px !important;
+}
+
+/* ============================================================
+   Map
+   ============================================================ */
+
+#resultsMap {
+    margin-top: -30px;
+}
+
+#resultsMapContainer {
+    display: none;
+}
+
+/* ============================================================
+   DataTables styling
+   ============================================================ */
+
+.modal-content table {
+    table-layout: fixed;
+}
+
+.modal-content .dataTable tbody td {
+    font-size: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dataTables_info {
+    font-size: 15px;
+}
+
+table.dataTable thead .sorting:after,
+table.dataTable thead .sorting_asc:after,
+table.dataTable thead .sorting_desc:after {
+    font-family: 'FontAwesome' !important;
+    position: relative !important;
+    display: initial !important;
+    top: initial !important;
+    right: initial !important;
+    left: 6px;
+    color: var(--brand-accent, #1abc9c);
+}
+
+table.dataTable thead .sorting:after {
+    content: "\f0dc" !important;
+    color: initial;
+}
+
+table.dataTable thead .sorting_asc:after {
+    content: "\f0de" !important;
+    opacity: 0.8 !important;
+}
+
+table.dataTable thead .sorting_desc:after {
+    content: "\f0dd" !important;
+    opacity: 0.8 !important;
+}
+
+td.details-control {
+    cursor: pointer;
+    min-width: 30px;
+    text-align: center;
+}
+td.details-control i {
+    font-size: 16px;
+    padding: 4px;
+    display: inline-block;
+}
+
+table.dataTable {
+    width: 100% !important;
+}
+
+/* ============================================================
+   Timeline (campaign results)
+   ============================================================ */
+
+.timeline {
+    text-align: left;
+    background-color: var(--bg-primary, #fff);
+}
+
+.timeline-graph {
+    margin-left: 30px;
+}
+
+.timeline > h6 {
+    margin-top: 0;
+    margin-bottom: 5px;
+}
+
+.timeline > .subtitle {
+    color: var(--text-muted, #999);
+    font-style: italic;
+    margin-bottom: 15px;
+    display: block;
+}
+
+.timeline-entry {
+    position: relative;
+    padding-bottom: 36px;
+}
+
+.timeline-bar {
+    display: block;
+    content: "";
+    position: absolute;
+    top: 5px;
+    bottom: 0;
+    width: 1px;
+    left: -6px;
+    background: var(--border-color, #aaa);
+}
+
+.timeline-entry:last-child .timeline-bar {
+    display: none;
+}
+
+.timeline-entry:last-child {
+    padding-bottom: 0;
+}
+
+.timeline-icon {
+    position: relative;
+    float: left;
+    margin-left: -24px;
+    width: 36px;
+    top: -5px;
+    height: 36px;
+    text-align: center;
+    border-radius: 50%;
+}
+
+.timeline-icon > i {
+    margin-top: 10px;
+    color: #fff;
+}
+
+.timeline-message {
+    padding-left: 30px;
+}
+
+.timeline-date {
+    float: right;
+    color: var(--text-muted, #999);
+    font-style: italic;
+}
+
+.timeline-event-details {
+    font-size: 16px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+    cursor: pointer;
+}
+
+.timeline-replay-button {
+    margin-top: 10px;
+}
+
+.timeline-event-details > .table-responsive {
+    display: none;
+}
+
+.timeline-event-results {
+    font-size: 16px;
+    display: none;
+}
+
+.timeline-device-details {
+    font-size: 0.8em;
+    margin-top: 10px;
+}
+
+.timeline-device-os > span.fa-stack,
+.timeline-device-browser > span.fa-stack {
+    font-size: 0.8em;
+}
+
+.timeline-device-browser > span.fa-stack > i.fa-stack-1x {
+    font-size: 1.5em;
+}
+
+i.fa-vendor-icon {
+    font-size: 0.6em;
+}
+
+i.fa-tablet + i.fa-vendor-icon,
+i.fa-laptop + i.fa-vendor-icon {
+    top: -2px;
+}
+
+/* ============================================================
+   Tooltip
+   ============================================================ */
+
+.tooltip-inner {
+    width: 300px !important;
+}
+
+/* ============================================================
+   Utility
+   ============================================================ */
+
+#refresh_message {
+    display: none;
+}
+
+#capture_passwords {
+    display: none;
+}
+
+#redirect_url {
+    display: none;
+}
+
+#csv-template {
+    margin-left: 15px;
+    cursor: pointer;
+}
+
+/* ============================================================
+   Select2 overrides
+   ============================================================ */
+
+.select2-container--bootstrap .select2-selection--single .select2-selection__rendered {
+    font-size: 15px !important;
+}
+
+.select2-container--bootstrap .select2-selection--single {
+    height: 42px !important;
+    padding: 8px 12px !important;
+}
+
+.input-group-btn .btn {
+    line-height: 20px !important;
+}
+
+/* ============================================================
+   Highcharts
+   ============================================================ */
+
+.highcharts-title {
+    font-family: var(--font-family-heading, "Source Sans Pro", Helvetica, Arial, sans-serif);
+    font-size: 16px !important;
+}
+
+/* ============================================================
+   Password strength
+   ============================================================ */
+
+#password-strength {
+    margin-top: 20px;
+    margin-bottom: 0;
+    height: 8px;
+}
+
+#password-strength-description {
+    font-size: 12px;
+}
+
+#password-strength-container {
+    height: 40px;
+}

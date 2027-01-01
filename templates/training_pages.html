@@ -1,0 +1,164 @@
+{{define "body"}}
+<div class="col-sm-9 col-sm-offset-3 col-md-10 col-md-offset-2 main">
+    <div class="row">
+        <h1 class="page-header"><i class="fas fa-box-open" style="color:var(--brand-primary)"></i> 模板管理</h1>
+    </div>
+    <ul class="nav nav-tabs page-tabs">
+        <li><a href="/templates"><i class="fas fa-file-text"></i> 邮件模板</a></li>
+        <li><a href="/landing_pages"><i class="fas fa-link"></i> 钓鱼页面</a></li>
+        <li class="active"><a href="/training_pages"><i class="fas fa-mortar-board"></i> 培训页面</a></li>
+    </ul>
+
+    <div id="flashes" class="row"></div>
+    <div class="row list-toolbar">
+        <button type="button" class="btn btn-primary" onclick="edit(-1)" data-toggle="modal" data-backdrop="static"
+            data-target="#modal"><i class="fas fa-plus"></i> 新建页面</button>
+        <button type="button" class="btn btn-success" data-toggle="modal" data-target="#presetTrainingModal">
+            <i class="fas fa-th-large"></i> 页面模板库
+        </button>
+    </div>
+    <div class="mb-3"></div>
+    <div id="loading">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin fa-3x"></i>
+            <p>加载中...</p>
+        </div>
+    </div>
+    <div id="emptyMessage" class="row" style="display:none;">
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="fas fa-graduation-cap"></i>
+            </div>
+            <h3>暂无培训页面</h3>
+            <p>创建您的第一个安全教育培训页面</p>
+        </div>
+    </div>
+    <div class="row">
+        <table id="trainingPagesTable" class="table table-modern" style="display:none;">
+            <thead>
+                <tr>
+                    <th>页面名称</th>
+                    <th>最后修改时间</th>
+                    <th class="no-sort"></th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+    </div>
+</div>
+<!-- Modal -->
+<div class="modal fade" id="modal" tabindex="-1" role="dialog" aria-labelledby="modalLabel">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" aria-label="关闭" onclick="dismiss()"><span
+                        aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="modalLabel">新建培训页面</h4>
+            </div>
+            <div class="modal-body">
+                <div class="row" id="modal.flashes"></div>
+                <label class="control-label" for="name">页面名称：</label>
+                <div class="form-group">
+                    <input type="text" class="form-control" placeholder="输入培训页面名称" id="name" autofocus />
+                </div>
+                <label class="control-label" for="html_editor">HTML 内容：</label>
+                <div class="form-group">
+                    <button type="button" class="btn btn-purple" onclick="aiGenerateTraining()">
+                        <i class="fas fa-magic"></i> AI 生成
+                    </button>
+                </div>
+                <ul class="nav nav-tabs" role="tablist">
+                    <li class="active" role="presentation"><a href="#html" aria-controls="html" role="tab" data-toggle="tab">HTML</a></li>
+                </ul>
+                <div class="tab-content">
+                    <div role="tabpanel" class="tab-pane active" id="html">
+                        <textarea id="html_editor"></textarea>
+                    </div>
+                </div>
+                <br />
+                <label class="control-label" for="quiz_json">测验内容（JSON）：<i class="fas fa-question-circle"
+                        data-toggle="tooltip" data-placement="right" title="可选。JSON 格式的测验题目，用户提交凭据后可进行安全知识测验。留空表示不启用测验。"></i></label>
+                <div class="form-group">
+                    <textarea rows="8" id="quiz_json" class="form-control" placeholder='[{"question": "以下哪个是钓鱼邮件的常见特征？", "options": ["发件人地址可疑", "邮件来自已知联系人", "使用公司邮箱", "无附件"], "answer": 0}]'></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" onclick="dismiss()">取消</button>
+                <button type="button" class="btn btn-primary" id="modalSubmit">保存培训页面</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- AI Generate Training Page Modal -->
+<div class="modal fade" id="aiGenerateTrainingModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="关闭"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title">AI 生成培训页面</h4>
+            </div>
+            <div class="modal-body">
+                <div class="row" id="aiTrainingModal.flashes"></div>
+                <label class="control-label" for="ai_training_topic">培训主题：</label>
+                <div class="form-group">
+                    <select id="ai_training_topic" class="form-control">
+                        <option value="密码安全">密码安全</option>
+                        <option value="钓鱼邮件识别">钓鱼邮件识别</option>
+                        <option value="社交工程防范">社交工程防范</option>
+                        <option value="数据保护与隐私">数据保护与隐私</option>
+                        <option value="移动设备安全">移动设备安全</option>
+                        <option value="内部威胁防范">内部威胁防范</option>
+                    </select>
+                </div>
+                <label class="control-label" for="ai_training_difficulty">难度级别：</label>
+                <div class="form-group">
+                    <select id="ai_training_difficulty" class="form-control">
+                        <option value="初级">初级（适合全体员工）</option>
+                        <option value="中级">中级（适合有一定基础的员工）</option>
+                        <option value="高级">高级（适合 IT/安全人员）</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" data-dismiss="modal" class="btn btn-default">取消</button>
+                <button type="button" class="btn btn-primary" id="aiTrainingSubmit" onclick="submitAIGenerateTraining()">
+                    <i class="fas fa-magic"></i> 生成
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Preset Training Page Library Modal -->
+<div class="modal fade" id="presetTrainingModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">预置培训页面库</h4>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <!-- 左侧分类导航 -->
+                    <div class="col-md-3">
+                        <ul class="nav nav-pills nav-stacked" id="presetTrainingCategories">
+                            <li class="active"><a href="#" data-category="all">全部</a></li>
+                            <li><a href="#" data-category="钓鱼识别">钓鱼识别</a></li>
+                            <li><a href="#" data-category="密码安全">密码安全</a></li>
+                            <li><a href="#" data-category="社交工程">社交工程</a></li>
+                            <li><a href="#" data-category="综合测评">综合测评</a></li>
+                        </ul>
+                    </div>
+                    <!-- 右侧页面卡片 -->
+                    <div class="col-md-9" id="presetTrainingCards">
+                        <!-- JS动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{{end}}
+{{define "scripts"}}
+<script src="/js/dist/app/training_pages.min.js?v=20261120"></script>
+{{end}}

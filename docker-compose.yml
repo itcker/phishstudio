@@ -1,0 +1,16 @@
+services:
+  phishstudio:
+    build: .
+    container_name: phishstudio
+    restart: unless-stopped
+    ports:
+      - "8443:8443"   # 管理后台
+      - "80:80"       # 演练页面服务
+    volumes:
+      - ./config.json:/app/config.json:ro
+      - ./data:/app/data
+    # 首次使用前先执行：
+    #   cp config.example.json config.json
+    #   mkdir -p data
+    # 并在 config.json 里把 admin_server.listen_url 改为 0.0.0.0:8443，
+    # db_path 改为 /app/data/gophish.db（详见 README「Docker 运行」）。

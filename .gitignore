@@ -1,0 +1,45 @@
+# 敏感配置（含 API key、密码，绝不入库）
+config.json
+*.key
+*.crt
+
+# 数据库（含用户哈希、活动数据）
+gophish.db
+gophish.db-wal
+gophish.db-shm
+*.db
+*.sqlite
+*.sqlite3
+
+# 大文件/工具链（分发时必须排除）
+.downloads/
+node_modules/
+
+# 编译产物
+*.exe
+*.exe~
+
+# 前端构建产物（可用 gulp 重建）
+static/js/dist/
+static/css/dist/
+
+# 日志和临时文件
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# IDE 配置（可选，看团队习惯）
+# .vscode/
+# .idea/
+
+# Go  vendor 目录（如果未来不用 vendor 模式可取消注释）
+# vendor/
+.claude/
+deploy/
+
+# Makefile 构建产物
+build/
+
+# 可选的地理数据（用 scripts/download-geolite2.sh 下载）
+static/db/

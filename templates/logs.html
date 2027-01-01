@@ -1,0 +1,118 @@
+{{define "body"}}
+<div class="col-sm-9 col-sm-offset-3 col-md-10 col-md-offset-2 main">
+    <div class="row">
+        <h1 class="page-header"><i class="fas fa-sliders" style="color:var(--brand-primary)"></i> 系统管理</h1>
+    </div>
+    <ul class="nav nav-tabs page-tabs">
+        <li><a href="/users"><i class="fas fa-user-circle"></i> 用户管理</a></li>
+        <li><a href="/audit"><i class="fas fa-clipboard-list"></i> 审计日志</a></li>
+        <li class="active"><a href="/logs"><i class="fas fa-terminal"></i> 系统日志</a></li>
+        <li><a href="/webhooks"><i class="fas fa-code"></i> Webhooks</a></li>
+    </ul>
+
+
+    <div style="margin-bottom:12px; display:flex; gap:8px; align-items:center;">
+        <select id="logLevel" class="form-control" style="width:120px;">
+            <option value="">全部级别</option>
+            <option value="info">INFO</option>
+            <option value="warning">WARN</option>
+            <option value="error">ERROR</option>
+            <option value="debug">DEBUG</option>
+        </select>
+        <input type="text" id="logSearch" class="form-control" placeholder="搜索日志..." style="max-width:300px;">
+        <button class="btn btn-default" id="logRefresh"><i class="fas fa-arrows-rotate"></i> 刷新</button>
+        <button class="btn btn-default" id="logAutoRefresh"><i class="fas fa-play"></i> 自动刷新</button>
+        <span id="logCount" style="color:var(--text-muted); font-size:13px; margin-left:auto;"></span>
+    </div>
+
+    <div style="background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:8px; overflow:hidden;">
+        <div id="logContainer" style="max-height:calc(100vh - 260px); overflow-y:auto; font-family:var(--font-family-mono); font-size:13px; line-height:1.6; padding:12px;">
+            <div style="text-align:center; color:var(--text-muted); padding:40px;">加载中...</div>
+        </div>
+    </div>
+</div>
+
+<style>
+.log-entry { padding: 2px 8px; border-bottom: 1px solid var(--border-light); display: flex; gap: 12px; }
+.log-entry:hover { background: var(--bg-hover); }
+.log-time { color: var(--text-muted); flex-shrink: 0; width: 150px; }
+.log-level { flex-shrink: 0; width: 50px; font-weight: 600; text-transform: uppercase; font-size: 11px; padding-top: 2px; }
+.log-level-info { color: #4CAF50; }
+.log-level-warning { color: #FFB300; }
+.log-level-error { color: #E53935; }
+.log-level-debug { color: #6B7280; }
+.log-msg { color: var(--text-primary); word-break: break-all; }
+</style>
+{{end}}
+
+{{define "scripts"}}
+<script>
+(function() {
+    var autoRefreshInterval = null;
+    var lastTimestamp = '';
+
+    function loadLogs(since) {
+        var params = { limit: 500 };
+        if (since) params.since = since;
+        api.logs.get(params)
+            .success(function(resp) {
+                var entries = resp.data || [];
+                var level = $('#logLevel').val();
+                var search = $('#logSearch').val().toLowerCase();
+                var filtered = entries.filter(function(e) {
+                    if (level && e.level !== level) return false;
+                    if (search && e.message.toLowerCase().indexOf(search) === -1) return false;
+                    return true;
+                });
+                renderLogs(filtered, !!since);
+            })
+            .error(function() {
+                $('#logContainer').html('<div style="text-align:center;color:#E53935;padding:20px;">加载失败</div>');
+            });
+    }
+
+    function renderLogs(entries, append) {
+        var container = document.getElementById('logContainer');
+        if (!entries.length && !append) {
+            container.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:40px;">暂无日志</div>';
+            $('#logCount').text('0 条');
+            return;
+        }
+        // 倒序展示：最新日志在最上面（自动刷新的增量插到顶部）
+        var html = entries.slice().reverse().map(function(e) {
+            return '<div class="log-entry">' +
+                '<span class="log-time">' + e.timestamp + '</span>' +
+                '<span class="log-level log-level-' + e.level + '">' + e.level + '</span>' +
+                '<span class="log-msg">' + escapeHtml(e.message) + '</span>' +
+                '</div>';
+        }).join('');
+        if (append) {
+            container.insertAdjacentHTML('afterbegin', html);
+        } else {
+            container.innerHTML = html;
+        }
+        if (entries.length > 0) {
+            lastTimestamp = entries[entries.length - 1].timestamp;
+        }
+        $('#logCount').text(container.querySelectorAll('.log-entry').length + ' 条');
+    }
+
+    $('#logRefresh').click(function() { loadLogs(); });
+    $('#logLevel').change(function() { loadLogs(); });
+    $('#logSearch').on('input', function() { loadLogs(); });
+
+    $('#logAutoRefresh').click(function() {
+        if (autoRefreshInterval) {
+            clearInterval(autoRefreshInterval);
+            autoRefreshInterval = null;
+            $(this).html('<i class="fas fa-play"></i> 自动刷新').removeClass('btn-primary').addClass('btn-default');
+        } else {
+            autoRefreshInterval = setInterval(function() { loadLogs(lastTimestamp); }, 3000);
+            $(this).html('<i class="fas fa-pause"></i> 停止刷新').removeClass('btn-default').addClass('btn-primary');
+        }
+    });
+
+    loadLogs();
+})();
+</script>
+{{end}}

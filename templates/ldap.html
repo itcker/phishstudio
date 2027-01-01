@@ -1,0 +1,277 @@
+{{define "body"}}
+<div class="col-sm-9 col-sm-offset-3 col-md-10 col-md-offset-2 main">
+    <div class="row">
+        <h1 class="page-header"><i class="fas fa-users" style="color:var(--brand-primary)"></i> 目标管理</h1>
+    </div>
+    <ul class="nav nav-tabs page-tabs">
+        <li><a href="/groups"><i class="fas fa-list"></i> 用户与组</a></li>
+        <li class="active"><a href="/ldap"><i class="fas fa-address-book"></i> 目录同步</a></li>
+    </ul>
+
+    <p style="color:var(--text-muted); font-size:13px; margin-bottom:14px;">
+        对接企业目录服务（LDAP/AD，轻量目录访问协议），一键把员工同步成演练目标组：
+        每个部门自动生成一个组（组名 = 前缀：部门），重复同步会刷新成员并更新姓名职位，不会产生重复邮箱。
+        同步只读取目录数据、不向员工发送任何内容；连接信息保存在本平台数据库中。
+    </p>
+
+    <div class="row">
+        <div class="col-lg-6 col-md-12">
+            <div class="panel panel-default">
+                <div class="panel-heading" data-tour="ldap-form"><i class="fas fa-server"></i> 连接配置</div>
+                <div class="panel-body">
+                    <div class="form-group">
+                        <label>目录服务器地址 <span style="color:#E53935;">*</span></label>
+                        <input type="text" id="ldapHost" class="form-control" placeholder="例如：dc01.corp.example.com">
+                    </div>
+                    <div class="row">
+                        <div class="col-xs-5">
+                            <div class="form-group">
+                                <label>端口 <span style="color:#E53935;">*</span></label>
+                                <input type="number" id="ldapPort" class="form-control" value="389">
+                            </div>
+                        </div>
+                        <div class="col-xs-7">
+                            <div class="form-group">
+                                <label>加密方式</label>
+                                <select id="ldapEnc" class="form-control">
+                                    <option value="starttls">StartTLS（推荐，389 端口协商加密）</option>
+                                    <option value="ldaps">LDAPS（636 端口 TLS 直连）</option>
+                                    <option value="none">不加密（仅限可信内网）</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="checkbox" style="margin-top:-6px;">
+                        <label><input type="checkbox" id="ldapSkipVerify"> 跳过证书校验（目录用内部签发证书时勾选）</label>
+                    </div>
+                    <div class="form-group">
+                        <label>绑定账号 DN <span style="color:#E53935;">*</span></label>
+                        <input type="text" id="ldapBindDN" class="form-control" style="font-family:var(--font-family-mono); font-size:12px;"
+                            placeholder="例如：CN=svc-gophish,OU=ServiceAccounts,DC=corp,DC=example,DC=com">
+                        <p class="help-block">建议用只读的服务账号，密码由管理员在目录侧管理。</p>
+                    </div>
+                    <div class="form-group">
+                        <label>绑定密码 <span style="color:var(--text-muted); font-size:12px;">（已保存过则留空表示不修改）</span></label>
+                        <input type="password" id="ldapBindPass" class="form-control" autocomplete="new-password">
+                    </div>
+                    <div class="form-group">
+                        <label>Base DN（搜索起点）<span style="color:#E53935;">*</span></label>
+                        <input type="text" id="ldapBaseDN" class="form-control" style="font-family:var(--font-family-mono); font-size:12px;"
+                            placeholder="例如：DC=corp,DC=example,DC=com">
+                    </div>
+                    <div class="form-group">
+                        <label>搜索过滤器</label>
+                        <input type="text" id="ldapFilter" class="form-control" style="font-family:var(--font-family-mono); font-size:12px;"
+                            value="(objectClass=person)">
+                        <p class="help-block">只要员工账号时可改为
+                            <code>(&amp;(objectClass=user)(objectCategory=person)(mail=*))</code> 这类表达式（需以括号开头结尾）。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 col-md-12">
+            <div class="panel panel-default">
+                <div class="panel-heading"><i class="fas fa-table-list"></i> 字段映射与分组</div>
+                <div class="panel-body">
+                    <p style="color:var(--text-muted); font-size:12px;">目录属性名 → 平台字段。默认值适配 Windows AD（活动目录），其他目录（如 OpenLDAP）按需调整。</p>
+                    <div class="row">
+                        <div class="col-xs-6">
+                            <div class="form-group">
+                                <label>邮箱属性</label>
+                                <input type="text" id="ldapAttrEmail" class="form-control" value="mail">
+                            </div>
+                        </div>
+                        <div class="col-xs-6">
+                            <div class="form-group">
+                                <label>姓名属性</label>
+                                <input type="text" id="ldapAttrName" class="form-control" value="displayName">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-xs-6">
+                            <div class="form-group">
+                                <label>部门属性</label>
+                                <input type="text" id="ldapAttrDept" class="form-control" value="department">
+                            </div>
+                        </div>
+                        <div class="col-xs-6">
+                            <div class="form-group">
+                                <label>职位属性</label>
+                                <input type="text" id="ldapAttrTitle" class="form-control" value="title">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>生成组名前缀</label>
+                        <input type="text" id="ldapPrefix" class="form-control" value="AD">
+                        <p class="help-block">部门「财务部」将生成组「AD：财务部」。中文姓名按「姓在前」自动拆分为姓氏/名字。</p>
+                    </div>
+                    <div style="margin-top:18px; display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-default" id="ldapTestBtn" data-tour="ldap-test">
+                            <i class="fas fa-plug"></i> 测试连接
+                        </button>
+                        <button type="button" class="btn btn-primary" id="ldapSaveBtn">
+                            <i class="fas fa-floppy-disk"></i> 保存配置
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel panel-default" style="margin-top:16px;">
+                <div class="panel-heading"><i class="fas fa-rotate"></i> 同步</div>
+                <div class="panel-body">
+                    <p style="font-size:13px; color:var(--text-secondary);">
+                        上次同步：
+                        <b id="ldapLastSync">尚未同步</b>
+                    </p>
+                    <button type="button" class="btn btn-blue" id="ldapSyncBtn" data-tour="ldap-sync">
+                        <i class="fas fa-cloud-arrow-down"></i> 立即同步到目标组
+                    </button>
+                    <p class="help-block">按部门生成/刷新目标组（前缀：部门）。已存在的同名组会被刷新为目录最新成员；手工建的同名组请避开同步前缀。</p>
+                    <div id="ldapTestResult" style="margin-top:10px;"></div>
+                    <div id="ldapSyncResult" style="margin-top:10px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="flashes" class="row"></div>
+</div>
+<style>
+/* 帮助文字与页面整体小字号风格统一（BS3 的 help-block 默认继承 14px 偏大） */
+.main .help-block { font-size:12px; color:var(--text-muted); margin-top:4px; margin-bottom:4px; }
+.main .help-block code { font-size:11px; }
+.ldap-sample-table { width:100%; font-size:12px; margin-top:8px; }
+.ldap-sample-table th { color:var(--text-muted); font-weight:600; white-space:nowrap; padding:4px 10px 4px 0; }
+.ldap-sample-table td { padding:4px 10px 4px 0; word-break:break-all; }
+</style>
+{{end}}
+{{define "scripts"}}
+<script>
+(function() {
+    function escapeHtml(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    function collect() {
+        return {
+            host: $('#ldapHost').val().trim(),
+            port: $('#ldapPort').val(),
+            encryption: $('#ldapEnc').val(),
+            skip_cert_errors: $('#ldapSkipVerify').prop('checked'),
+            bind_dn: $('#ldapBindDN').val().trim(),
+            bind_pass: $('#ldapBindPass').val(),
+            base_dn: $('#ldapBaseDN').val().trim(),
+            filter: $('#ldapFilter').val().trim(),
+            attr_email: $('#ldapAttrEmail').val().trim(),
+            attr_name: $('#ldapAttrName').val().trim(),
+            attr_dept: $('#ldapAttrDept').val().trim(),
+            attr_title: $('#ldapAttrTitle').val().trim(),
+            group_prefix: $('#ldapPrefix').val().trim()
+        };
+    }
+
+    function fill(cfg) {
+        $('#ldapHost').val(cfg.host || '');
+        $('#ldapPort').val(cfg.port || 389);
+        $('#ldapEnc').val(cfg.encryption || 'starttls');
+        $('#ldapSkipVerify').prop('checked', !!cfg.skip_cert_errors);
+        $('#ldapBindDN').val(cfg.bind_dn || '');
+        $('#ldapBaseDN').val(cfg.base_dn || '');
+        $('#ldapFilter').val(cfg.filter || '(objectClass=person)');
+        $('#ldapAttrEmail').val(cfg.attr_email || 'mail');
+        $('#ldapAttrName').val(cfg.attr_name || 'displayName');
+        $('#ldapAttrDept').val(cfg.attr_dept || 'department');
+        $('#ldapAttrTitle').val(cfg.attr_title || 'title');
+        $('#ldapPrefix').val(cfg.group_prefix || 'AD');
+        if (cfg.last_sync_time && cfg.last_sync_time !== '0001-01-01T00:00:00Z') {
+            $('#ldapLastSync').text(moment(cfg.last_sync_time).format('YYYY-MM-DD HH:mm') +
+                '（' + (cfg.last_sync_count || 0) + ' 人）');
+        }
+    }
+
+    function renderSamples(entries) {
+        if (!entries || !entries.length) {
+            return '<div style="color:#E53935; font-size:13px;">连接成功，但按当前过滤器没有读到条目——请检查 Base DN / 过滤器 / 属性映射。</div>';
+        }
+        var rows = entries.map(function(e) {
+            return '<tr><td>' + escapeHtml(e.email || '（空）') + '</td>' +
+                '<td>' + escapeHtml(e.last_name || '') + '</td>' +
+                '<td>' + escapeHtml(e.first_name || '') + '</td>' +
+                '<td>' + escapeHtml(e.department || '（空）') + '</td>' +
+                '<td>' + escapeHtml(e.position || '') + '</td></tr>';
+        }).join('');
+        return '<table class="ldap-sample-table"><thead><tr>' +
+            '<th>邮箱</th><th>姓氏</th><th>名字</th><th>部门</th><th>职位</th></tr></thead><tbody>' +
+            rows + '</tbody></table>' +
+            '<div style="color:var(--text-muted); font-size:12px;">目录返回的前 5 条样例，用于核对属性映射。</div>';
+    }
+
+    function renderSync(res) {
+        var rows = (res.groups || []).map(function(g) {
+            return '<tr><td>' + escapeHtml(g.name) + '</td><td>' + g.count + ' 人</td></tr>';
+        }).join('');
+        var skipped = res.skipped ? '（另有 ' + res.skipped + ' 条无邮箱被跳过）' : '';
+        return '<div style="color:#52C41A; font-size:13px; margin-bottom:6px;">' +
+            '共入库 ' + res.synced + ' 人' + skipped + '</div>' +
+            '<table class="ldap-sample-table"><thead><tr><th>目标组</th><th>人数</th></tr></thead><tbody>' +
+            rows + '</tbody></table>';
+    }
+
+    // 初始加载已存配置
+    $.ajax({ url: '/api/ldap/', method: 'GET', headers: { "Authorization": "Bearer " + user.api_key } }).done(function(cfg) { fill(cfg); });
+
+    $('#ldapTestBtn').click(function() {
+        var btn = $(this).prop('disabled', true);
+        $('#ldapTestResult').html('<div style="color:var(--text-muted); font-size:13px;"><i class="fas fa-spinner fa-spin"></i> 正在连接目录服务器…</div>');
+        $.ajax({ url: '/api/ldap/test', method: 'POST', contentType: 'application/json', headers: { "Authorization": "Bearer " + user.api_key }, data: JSON.stringify(collect()) })
+            .done(function(resp) {
+                if (resp.success) {
+                    $('#ldapTestResult').html('<div style="color:#52C41A; font-size:13px; margin-bottom:4px;"><i class="fas fa-circle-check"></i> ' + escapeHtml(resp.message) + '</div>' + renderSamples(resp.data));
+                } else {
+                    $('#ldapTestResult').html('<div style="color:#E53935; font-size:13px;"><i class="fas fa-circle-xmark"></i> ' + escapeHtml(resp.message) + '</div>');
+                }
+            })
+            .fail(function(xhr) {
+                $('#ldapTestResult').html('<div style="color:#E53935; font-size:13px;">' + escapeHtml((xhr.responseJSON && xhr.responseJSON.message) || '请求失败') + '</div>');
+            })
+            .always(function() { btn.prop('disabled', false); });
+    });
+
+    $('#ldapSaveBtn').click(function() {
+        var btn = $(this).prop('disabled', true);
+        $.ajax({ url: '/api/ldap/', method: 'POST', contentType: 'application/json', headers: { "Authorization": "Bearer " + user.api_key }, data: JSON.stringify(collect()) })
+            .done(function(resp) {
+                if (resp.success) { successFlash(resp.message); }
+                else { errorFlash(resp.message); }
+            })
+            .fail(function(xhr) { errorFlash((xhr.responseJSON && xhr.responseJSON.message) || '保存失败'); })
+            .always(function() { btn.prop('disabled', false); });
+    });
+
+    $('#ldapSyncBtn').click(function() {
+        var btn = $(this).prop('disabled', true);
+        $('#ldapSyncResult').html('<div style="color:var(--text-muted); font-size:13px;"><i class="fas fa-spinner fa-spin"></i> 正在同步目录…</div>');
+        $.ajax({ url: '/api/ldap/sync', method: 'POST', headers: { "Authorization": "Bearer " + user.api_key } })
+            .done(function(resp) {
+                if (resp.success) {
+                    successFlash(resp.message);
+                    $('#ldapSyncResult').html(renderSync(resp.data));
+                    $.ajax({ url: '/api/ldap/', method: 'GET', headers: { "Authorization": "Bearer " + user.api_key } }).done(function(cfg) {
+                        fill(cfg); $('#ldapBindPass').val('');
+                    });
+                } else {
+                    $('#ldapSyncResult').html('<div style="color:#E53935; font-size:13px;"><i class="fas fa-circle-xmark"></i> ' + escapeHtml(resp.message) + '</div>');
+                }
+            })
+            .fail(function(xhr) {
+                $('#ldapSyncResult').html('<div style="color:#E53935; font-size:13px;">' + escapeHtml((xhr.responseJSON && xhr.responseJSON.message) || '同步失败') + '</div>');
+            })
+            .always(function() { btn.prop('disabled', false); });
+    });
+})();
+</script>
+{{end}}

@@ -1,0 +1,167 @@
+{{define "body"}}
+<div class="col-sm-9 col-sm-offset-3 col-md-10 col-md-offset-2 main">
+    <div class="row">
+        <h1 class="page-header"><i class="fas fa-box-open" style="color:var(--brand-primary)"></i> 模板管理</h1>
+    </div>
+    <ul class="nav nav-tabs page-tabs">
+        <li><a href="/templates"><i class="fas fa-file-text"></i> 邮件模板</a></li>
+        <li class="active"><a href="/landing_pages"><i class="fas fa-link"></i> 钓鱼页面</a></li>
+        <li><a href="/training_pages"><i class="fas fa-mortar-board"></i> 培训页面</a></li>
+    </ul>
+
+    <div id="flashes" class="row"></div>
+    <div class="row list-toolbar">
+        <button type="button" class="btn btn-primary" onclick="edit(-1)" data-toggle="modal" data-backdrop="static"
+            data-target="#modal"><i class="fas fa-plus"></i> 新建页面</button>
+        <button type="button" class="btn btn-success" data-toggle="modal" data-target="#presetPageModal">
+            <i class="fas fa-th-large"></i> 页面模板库
+        </button>
+    </div>
+    <div class="mb-3"></div>
+    <div id="loading">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin fa-3x"></i>
+            <p>加载中...</p>
+        </div>
+    </div>
+    <div id="emptyMessage" class="row" style="display:none;">
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="fas fa-link"></i>
+            </div>
+            <h3>暂无钓鱼页面</h3>
+            <p>创建您的第一个钓鱼页面开始演练</p>
+        </div>
+    </div>
+    <div class="row">
+        <table id="pagesTable" class="table table-modern" style="display:none;">
+            <thead>
+                <tr>
+                    <th>页面名称</th>
+                    <th>最后修改时间</th>
+                    <th class="no-sort"></th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+    </div>
+</div>
+<!-- Modal -->
+<div class="modal fade" id="modal" tabindex="-1" role="dialog" aria-labelledby="modalLabel">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" aria-label="关闭" onclick="dismiss()"><span
+                        aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="modalLabel">新建钓鱼页面</h4>
+            </div>
+            <div class="modal-body">
+                <div class="row" id="modal.flashes"></div>
+                <label class="control-label" for="name">页面名称：</label>
+                <div class="form-group">
+                    <input type="text" class="form-control" placeholder="输入页面名称" id="name" autofocus />
+                </div>
+                <div class="form-group">
+                    <button class="btn btn-danger" data-toggle="modal" data-backdrop="static" data-target="#importSiteModal"><i
+                            class="fas fa-globe"></i>
+                        导入网站</button>
+                </div>
+                <ul class="nav nav-tabs" role="tablist">
+                    <li class="active" role="presentation"><a href="#html" aria-controls="html" role="tab" data-toggle="tab">HTML</a></li>
+                </ul>
+                <div class="tab-content">
+                    <div role="tabpanel" class="tab-pane active" id="html">
+                        <textarea id="html_editor"></textarea>
+                    </div>
+                </div>
+                <div class="checkbox checkbox-primary">
+                    <input id="capture_credentials_checkbox" type="checkbox">
+                    <label for="capture_credentials_checkbox">捕获提交的数据 <i class="fas fa-question-circle"
+                            data-toggle="tooltip" data-placement="right" title="如果钓鱼页面包含表单，提交的输入内容（密码除外）将被捕获。"></i></label>
+                </div>
+                <div class="checkbox checkbox-primary" id="capture_passwords">
+                    <input id="capture_passwords_checkbox" type="checkbox">
+                    <label for="capture_passwords_checkbox">捕获密码</label>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-circle"></i> <b>警告：</b>凭据目前<b>未加密存储</b>。捕获的密码将以明文形式存储在数据库中，请谨慎使用！
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="control-label" for="training_page_id">关联培训页面：<i class="fas fa-question-circle" data-toggle="tooltip" title="用户提交凭据后显示的安全教育页面"></i></label>
+                    <select class="form-control" id="training_page_id">
+                        <option value="0">不关联</option>
+                    </select>
+                </div>
+                <div id="redirect_url">
+                    <label class="control-label" for="redirect_url_input">重定向到： <i class="fas fa-question-circle"
+                            data-toggle="tooltip" data-placement="right" title="此选项允许在凭据提交后将用户重定向到其他页面。"></i></label>
+                    <div class="form-group">
+                        <input id="redirect_url_input" class="form-control" placeholder="https://example.com" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" onclick="dismiss()">取消</button>
+                <button type="button" class="btn btn-primary" id="modalSubmit">保存页面</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Modal -->
+<div class="modal fade" id="importSiteModal" tabindex="-1" role="dialog" aria-labelledby="importSiteModalLabel">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="关闭"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="importSiteModalLabel">导入网站</h4>
+            </div>
+            <div class="modal-body">
+                <div class="row" id="modal.flashes"></div>
+                <label class="control-label" for="url">网址：</label>
+                <div class="form-group">
+                    <input type="text" class="form-control" placeholder="https://example.com" id="url" autofocus />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" data-dismiss="modal" class="btn btn-default">取消</button>
+                <button type="button" class="btn btn-primary" id="modalSubmit" onclick="importSite()">导入</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Preset Landing Page Library Modal -->
+<div class="modal fade" id="presetPageModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">预置钓鱼页面库</h4>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <!-- 左侧分类导航 -->
+                    <div class="col-md-3">
+                        <ul class="nav nav-pills nav-stacked" id="presetPageCategories">
+                            <li class="active"><a href="#" data-category="all">全部</a></li>
+                            <li><a href="#" data-category="企业邮箱">企业邮箱</a></li>
+                            <li><a href="#" data-category="办公系统">办公系统</a></li>
+                            <li><a href="#" data-category="文档共享">文档共享</a></li>
+                            <li><a href="#" data-category="密码重置">密码重置</a></li>
+                            <li><a href="#" data-category="远程接入">远程接入</a></li>
+                        </ul>
+                    </div>
+                    <!-- 右侧页面卡片 -->
+                    <div class="col-md-9" id="presetPageCards">
+                        <!-- JS动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{{end}}
+{{define "scripts"}}
+<script src="/js/dist/app/autocomplete.min.js?v=20261008"></script>
+<script src="/js/dist/app/landing_pages.min.js?v=20261120"></script>
+{{end}}

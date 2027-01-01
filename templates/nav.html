@@ -1,0 +1,81 @@
+{{define "nav"}}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-sm-3 col-md-2 sidebar">
+            <ul class="nav nav-sidebar">
+                <li {{if eq .Active "dashboard"}}class="active"{{end}}>
+                    <a href="/">
+                        <i class="fas fa-tachometer"></i>
+                        <span>仪表盘</span>
+                    </a>
+                </li>
+                <li {{if eq .Active "campaigns"}}class="active"{{end}}>
+                    <a href="/campaigns">
+                        <i class="fas fa-bullhorn"></i>
+                        <span>钓鱼活动</span>
+                    </a>
+                </li>
+                {{/* 目标管理 = 用户与组 + 目录同步（页面顶部 tab 切换） */}}
+                {{$grpActive := or (eq .Active "groups") (eq .Active "ldap")}}
+                <li {{if $grpActive}}class="active"{{end}}>
+                    <a href="/groups">
+                        <i class="fas fa-users"></i>
+                        <span>目标管理</span>
+                    </a>
+                </li>
+                {{/* 模板管理 = 邮件模板 + 钓鱼页面 + 培训页面（页面顶部 tab 切换） */}}
+                {{$matActive := or (eq .Active "templates") (eq .Active "landing_pages") (eq .Active "training_pages")}}
+                <li {{if $matActive}}class="active"{{end}}>
+                    <a href="/templates">
+                        <i class="fas fa-box-open"></i>
+                        <span>模板管理</span>
+                    </a>
+                </li>
+                <li {{if eq .Active "sending_profiles"}}class="active"{{end}}>
+                    <a href="/sending_profiles">
+                        <i class="fas fa-paper-plane"></i>
+                        <span>发件配置</span>
+                    </a>
+                </li>
+                {{if .ModifySystem}}
+                <li {{if eq .Active "credentials"}}class="active"{{end}}>
+                    <a href="/credentials">
+                        <i class="fas fa-key"></i>
+                        <span>凭据报表</span>
+                    </a>
+                </li>
+                <li {{if eq .Active "eml"}}class="active"{{end}}>
+                    <a href="/eml">
+                        <i class="fas fa-envelope-circle-check"></i>
+                        <span>邮件分析</span>
+                    </a>
+                </li>
+                {{end}}
+                <li {{if eq .Active "docs"}}class="active"{{end}}>
+                    <a href="/docs">
+                        <i class="fas fa-file-signature"></i>
+                        <span>文档中心</span>
+                    </a>
+                </li>
+                <li {{if eq .Active "settings"}}class="active"{{end}}>
+                    <a href="/settings">
+                        <i class="fas fa-cog"></i>
+                        <span>账户设置</span>
+                    </a>
+                </li>
+                {{if .ModifySystem}}
+                <li class="nav-bottom-sep" aria-hidden="true"><span class="nav-hairline"></span></li>
+                {{/* 系统管理 = 用户管理 + 审计日志 + 系统日志 + Webhooks（页面顶部 tab 切换，仅管理员） */}}
+                {{$sysActive := or (or (eq .Active "users") (eq .Active "audit")) (or (eq .Active "logs") (eq .Active "webhooks"))}}
+                <li {{if $sysActive}}class="active"{{end}}>
+                    <a href="/users">
+                        <i class="fas fa-sliders"></i>
+                        <span>系统管理</span>
+                    </a>
+                </li>
+                {{end}}
+            </ul>
+        </div>
+    </div>
+</div>
+{{end}}

@@ -1,0 +1,22 @@
+# 版本控制/构建垃圾
+.git
+.gitignore
+node_modules
+static/js/dist
+static/css/dist
+build
+*.exe
+
+# 运行时数据与凭据
+config.json
+*.db
+*.db-wal
+*.db-shm
+*.key
+*.crt
+*.log
+data
+
+# 文档
+*.md
+!README.md
